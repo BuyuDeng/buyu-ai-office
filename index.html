@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buyu的AI公司 · Pixel Office</title>
+<style>
+  :root {
+    --bg: #0d1120;
+    --panel: #171d31;
+    --panel-2: #222a45;
+    --line: #3a4670;
+    --ink: #060912;
+    --text: #eef2ff;
+    --muted: #a3afd0;
+    --gold: #ffd166;
+    --claude: #f59e0b;
+    --codex: #10b981;
+    --agy: #a78bfa;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --ok: #34d399;
+    --info: #63b3ed;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 13px;
+  }
+  .mono { font-family: var(--mono); }
+  #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 7px 12px 9px;
+    background: var(--panel);
+    border-bottom: 3px solid var(--ink);
+    box-shadow: inset 0 -2px 0 var(--line);
+    font-size: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; margin-right: 4px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 30px; padding: 0 10px;
+    background: var(--panel-2);
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  button.chip:hover, select.chip:hover { background: #2e3960; box-shadow: inset 0 0 0 1px var(--gold); }
+  button.chip:active { transform: translateY(1px); }
+  select.chip { max-width: 250px; cursor: pointer; }
+  .spacer { flex: 1; }
+  .dot { width: 8px; height: 8px; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--danger); }
+  .mini { display: inline-block; width: 42px; height: 8px; background: var(--ink); border: 1px solid var(--line); }
+  .mini i { display: block; height: 100%; width: 0; }
+  .chip small { color: var(--muted); font-size: 11px; font-weight: 500; }
+  .chip.f-warn { box-shadow: inset 0 0 0 1px var(--warn); color: #fde68a; }
+  .chip.f-err { box-shadow: inset 0 0 0 1px var(--danger); color: #fecaca; }
+  .chip.f-ok { color: #a7f3d0; }
+
+  /* ---------- Stage ---------- */
+  .stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; padding: 6px; }
+  canvas#office {
+    display: block;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--line);
+    touch-action: manipulation;
+  }
+
+  /* ---------- Dock ---------- */
+  .dock {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 7px 12px;
+    background: var(--panel);
+    border-top: 3px solid var(--ink);
+    box-shadow: inset 0 2px 0 var(--line);
+  }
+  .dock .chip { flex: none; }
+  .dock kbd { font-family: var(--mono); font-size: 10px; color: var(--muted); border: 1px solid var(--line); padding: 0 4px; }
+  .dock-info { margin-left: auto; padding-left: 8px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+  /* ---------- Drawer ---------- */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(5, 8, 16, .55);
+    opacity: 0; visibility: hidden;
+    transition: opacity .18s, visibility .18s;
+  }
+  .backdrop.open { opacity: 1; visibility: visible; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+    width: min(640px, 100vw);
+    display: flex; flex-direction: column;
+    background: var(--panel);
+    border-left: 4px solid var(--ink);
+    box-shadow: inset 2px 0 0 var(--line);
+    transform: translateX(102%); visibility: hidden;
+    transition: transform .22s ease-out, visibility .22s;
+  }
+  /* visibility flips instantly on open so the close button can take focus */
+  .drawer.open { transform: none; visibility: visible; transition: transform .22s ease-out, visibility 0s; }
+  .drawer-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--panel-2);
+    border-bottom: 3px solid var(--ink);
+  }
+  .drawer-head > div { flex: 1; min-width: 0; }
+  .drawer-head h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .drawer-sub { margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px 28px; }
+  .drawer h3 { margin: 20px 0 8px; font-size: 13px; color: var(--gold); }
+  .drawer h3:first-child { margin-top: 0; }
+  .drawer pre {
+    margin: 0; padding: 12px;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    background: #0b0f1d; border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px; line-height: 1.55;
+    max-height: 60vh; overflow: auto;
+  }
+  .notice { padding: 8px 10px; margin-bottom: 14px; background: #3a2f12; border: 1px solid #8a6d1f; color: #fde68a; font-size: 12px; }
+  .empty { padding: 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); }
+
+  .kv { display: grid; grid-template-columns: 92px 1fr; gap: 7px 12px; margin: 0; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .tag { display: inline-block; padding: 1px 7px; font-size: 11px; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
+  .t-ok { color: #6ee7b7; } .t-err { color: #fca5a5; } .t-run { color: #90cdf4; } .t-warn { color: #fcd34d; }
+  .t-claude { color: #fcd34d; } .t-codex { color: #6ee7b7; } .t-sleep { color: #c4b5fd; } .t-mute { color: var(--muted); }
+
+  .meter { margin: 10px 0 14px; }
+  .meter-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 12px; }
+  .meter-label span:last-child { text-align: right; }
+  .fuel { position: relative; height: 16px; background: var(--ink); border: 2px solid var(--line); }
+  .fuel i { display: block; height: 100%; transition: width .35s; }
+  .fuel::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #060912 9px 11px); }
+  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .routes { display: grid; gap: 6px; }
+  .route { display: grid; grid-template-columns: 1fr auto 1.3fr; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); color: var(--muted); }
+  .route.on { border: 2px solid var(--gold); color: var(--text); background: #2a2a3c; font-weight: 600; }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { padding: 6px 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; }
+  .seg button:hover { border-color: var(--gold); }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: #1c1a10; border-color: var(--gold); font-weight: 700; }
+  .search { width: 100%; margin: 10px 0 12px; padding: 8px 10px; background: #0b0f1d; border: 1px solid var(--line); }
+  .search::placeholder { color: #8e9abd; }
+
+  .ticket { display: block; width: 100%; margin-bottom: 7px; padding: 9px 11px; text-align: left; background: #1d2540; border: 1px solid var(--line); }
+  button.ticket:hover { border-color: var(--gold); background: #26304f; }
+  .ticket-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ticket-top .when { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .ticket-snip { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .steps { margin: 0; padding-left: 20px; line-height: 1.75; }
+
+  /* ---------- Project ledger & workflow ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+  .stats > div { padding: 6px 8px; background: #0b0f1d; border: 1px solid var(--line); }
+  .stats small { display: block; margin-bottom: 2px; color: var(--muted); font-size: 11px; }
+  .stats b { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
+  .proj { margin-top: 10px; padding: 10px 11px; background: #1d2540; border: 1px solid var(--line); border-left: 4px solid var(--gold); }
+  .proj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; }
+  .proj-name { padding: 2px 0; background: none; border: 0; color: var(--gold); font-family: var(--mono); font-size: 14px; font-weight: 700; text-align: left; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+  .proj-name:hover { color: #ffffff; }
+  .proj-head .when { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .split { display: flex; height: 8px; margin-top: 8px; background: var(--ink); border: 1px solid var(--line); }
+  .split i { display: block; }
+  .stage-card { margin-bottom: 8px; padding: 10px 12px; background: #1d2540; border: 1px solid var(--line); border-left: 4px solid var(--c); }
+  .stage-card strong { display: block; margin-bottom: 4px; }
+  .stage-card p { margin: 0; line-height: 1.65; }
+
+  @media (max-width: 680px) {
+    .hud { padding: 5px 8px; gap: 5px; }
+    .brand { font-size: 13px; }
+    .chip { height: 26px; padding: 0 7px; font-size: 11px; gap: 5px; }
+    .dock { padding: 5px 8px; gap: 4px; }
+    .dock kbd { display: none; }
+    .drawer { width: 100vw; }
+    .gauges { grid-template-columns: 1fr; gap: 0; }
+    .spacer { display: none; }
+    .dock-info { margin-left: 0; white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) { .drawer, .backdrop, .fuel i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="brand"><span aria-hidden="true">🏢</span>Buyu的AI公司</div>
+    <span class="chip" id="ssh-pill"><span class="dot" id="ssh-dot"></span><span id="ssh-text">连接中...</span></span>
+    <button class="chip" data-open="claude" title="Claude 已用额度，点击查看详情">
+      <span style="color:var(--claude)">Claude</span>
+      <small>5h</small><span class="mini"><i id="hud-c5"></i></span>
+      <small>1w</small><span class="mini"><i id="hud-c1"></i></span><span class="mono" id="hud-c1t">--</span>
+    </button>
+    <button class="chip" data-open="codex" title="Codex 已用额度与剩余 Credits，点击查看详情">
+      <span style="color:var(--codex)">Codex</span>
+      <small>1w</small><span class="mini"><i id="hud-x1"></i></span><span class="mono" id="hud-x1t">--</span>
+      <span class="mono" id="hud-cr">⚡--</span>
+    </button>
+    <button class="chip" id="failover-chip" data-open="lounge"><span id="failover-text">调度加载中</span></button>
+    <span class="spacer"></span>
+    <select class="chip" id="preview-mode" aria-label="数据与动画预览模式" title="仅前端动画演示，不影响真实数据"></select>
+    <button class="chip" id="btn-refresh"><span>刷新</span><small class="mono" id="cooldown">60s</small></button>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="office" width="1120" height="560" role="img" aria-label="像素风科研办公室实景，所有可点击区域均可通过底部快捷栏打开"></canvas>
+  </main>
+
+  <nav class="dock" aria-label="办公室快捷入口">
+    <button class="chip" data-open="antigravity"><kbd>1</kbd>🧠 总控<span class="dot" id="dock-agy"></span></button>
+    <button class="chip" data-open="claude"><kbd>2</kbd>🟠 Claude<span class="dot" id="dock-claude"></span></button>
+    <button class="chip" data-open="codex"><kbd>3</kbd>🟢 Codex<span class="dot" id="dock-codex"></span></button>
+    <button class="chip" data-open="board"><kbd>4</kbd>📋 工单<span class="mono" id="dock-runs">0</span></button>
+    <button class="chip" data-open="slurm"><kbd>5</kbd>🖥️ 算力<span class="mono" id="dock-jobs">C:0 G:0</span></button>
+    <button class="chip" data-open="lounge"><kbd>6</kbd>🛋️ 额度休眠区</button>
+    <button class="chip" data-open="ledger"><kbd>7</kbd>📁 项目档案</button>
+    <button class="chip" data-open="workflow"><kbd>8</kbd>🧭 流程 SOP</button>
+    <span class="dock-info mono"><span id="host-info">--</span> · 同步 <span id="last-sync">--</span></span>
+  </nav>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" inert>
+  <div class="drawer-head">
+    <button class="chip" id="drawer-back" hidden>← 返回</button>
+    <div>
+      <h2 id="drawer-title"></h2>
+      <div class="drawer-sub" id="drawer-sub"></div>
+    </div>
+    <button class="chip" id="drawer-close">关闭 <small>Esc</small></button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<script>
+'use strict';
+// ==================== STATE & DATA ====================
+const $ = id => document.getElementById(id);
+
+const PREVIEWS = [
+  ['live', '🟢 实时 Sherlock 数据'],
+  ['sim-working', '🎬 全员加班中'],
+  ['sim-codex-sleep', '🎬 Codex 没额度睡觉 → Claude 接管'],
+  ['sim-claude-sleep', '🎬 Claude 没额度睡觉 → Codex 接管'],
+  ['sim-all-sleep', '🎬 全员没额度躺平睡觉'],
+];
+// Only used so the preview modes still animate when the backend has no data yet.
+const OFFLINE_BASE = {
+  timestamp_cst: '--', host: '--', slurm_job_id: 'none',
+  failover: { mode: 'NORMAL', label: '', active_workers: [] },
+  agents: {
+    antigravity: { state: 'idle', current_task: '--' },
+    claude: { state: 'idle', current_task: '--', model: 'claude-opus-5-6 (high)', quota: {} },
+    codex: { state: 'idle', current_task: '--', model: 'gpt-6.3-astra (high)', quota: {} },
+  },
+  active_locks: [], slurm_jobs: [], recent_runs: [],
+};
+
+const PUBLIC_MODE = !['127.0.0.1', 'localhost', '::1', ''].includes(location.hostname)
+  && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+
+let realState = null;
+let viewData = null;      // realState, or a preview clone of it
+let lastMeta = null;
+let fetchFailed = false;
+let fetching = false;
+let previewMode = 'live';
+let countdown = 60;
+let currentFilter = 'all';
+let searchText = '';
+let currentProject = '';  // '' = every project
+let jobFilter = 'all';    // all | cpu | gpu
+
+function buildViewData() {
+  if (previewMode === 'live') return realState;
+  const d = JSON.parse(JSON.stringify(realState || OFFLINE_BASE));
+  const set = (key, state, task) => {
+    d.agents[key].state = state;
+    d.agents[key].current_task = task;
+  };
+  if (previewMode === 'sim-working') {
+    set('antigravity', 'working', '统筹三维浊积水道建模消融实验');
+    set('claude', 'working', 'claude-exec 三维浊积水道训练脚本');
+    set('codex', 'working', 'codex-review 三维浊积水道挑刺中');
+    d.failover = { mode: 'NORMAL', label: '[预览] 全员加班 · 三方满编协作中' };
+  } else if (previewMode === 'sim-codex-sleep') {
+    set('antigravity', 'working', '把审稿工单改派给 Claude');
+    set('claude', 'working', '已接管双岗：编码 + 独立只读审稿');
+    set('codex', 'sleeping', '主池 & Credits 归零 · 沙发深度补觉中 Zzz');
+    d.failover = { mode: 'CLAUDE_FAILOVER', label: '[预览] Codex 没额度去睡觉了 · Claude 接管全部任务' };
+  } else if (previewMode === 'sim-claude-sleep') {
+    set('antigravity', 'working', '把研发工单改派给 Codex');
+    set('claude', 'sleeping', 'Claude 额度耗尽 · 沙发补觉中 Zzz');
+    set('codex', 'working', '已接管双岗：规划编码 + 自审杂活');
+    d.failover = { mode: 'CODEX_FAILOVER', label: '[预览] Claude 没额度去睡觉了 · Codex 接管全部任务' };
+  } else if (previewMode === 'sim-all-sleep') {
+    set('antigravity', 'idle', '等待任意模型额度恢复...');
+    set('claude', 'sleeping', '额度耗尽 · 沙发睡觉 Zzz');
+    set('codex', 'sleeping', '额度耗尽 · 躺平睡觉 Zzz');
+    d.failover = { mode: 'ALL_SLEEPING', label: '[预览] 双方均无额度 · 集体休眠暂停派单' };
+  }
+  return d;
+}
+
+async function fetchState() {
+  if (fetching) return;
+  fetching = true;
+  $('btn-refresh').disabled = true;
+  try {
+    const url = PUBLIC_MODE ? `./public_state.json?t=${Date.now()}` : '/api/state';
+    const resp = await fetch(url, { cache: 'no-store' });
+    const json = await resp.json();
+    if (PUBLIC_MODE) {
+      lastMeta = { ssh_connected: true, public_mode: true, next_refresh_in_sec: 120 };
+      fetchFailed = false;
+      realState = json.data || json;
+      countdown = 120;
+    } else {
+      lastMeta = json;
+      fetchFailed = false;
+      if (json.data) realState = json.data;
+      countdown = json.next_refresh_in_sec || 60;
+    }
+  } catch (e) {
+    fetchFailed = true;
+    countdown = 60;
+  } finally {
+    fetching = false;
+    $('btn-refresh').disabled = false;
+  }
+  renderUI();
+}
+
+// ==================== HELPERS ====================
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function num(v) {
+  const n = typeof v === 'number' ? v : parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+}
+function clampPct(v) { return Math.max(0, Math.min(100, num(v))); }
+function agentOf(d, key) {
+  return (d && d.agents && d.agents[key]) || { state: 'idle', current_task: '连接中...' };
+}
+function runsOfData(d) { return (d && d.recent_runs) || []; }
+function jobsOf(d) { return (d && d.slurm_jobs) || []; }
+function jobKind(j) {
+  if (j.kind === 'cpu' || j.kind === 'gpu') return j.kind;
+  return String(j.partition || '').toLowerCase().includes('gpu') ? 'gpu' : 'cpu';
+}
+function jobsByKind(d) {
+  const out = { cpu: [], gpu: [] };
+  jobsOf(d).forEach(j => out[jobKind(j)].push(j));
+  return out;
+}
+function projectOf(r) { return String(r.project || '未归档'); }
+function isAsleep(a) { return a.state === 'sleeping' || a.state === 'sleepy'; }
+
+function claudeQuota(d) {
+  const q = agentOf(d, 'claude').quota || {};
+  const known = q['1w_used_pct'] != null;
+  const pct5 = q['5h_pct'] != null ? clampPct(q['5h_pct']) : clampPct(num(q['5h_usd']) / 35 * 100);
+  return {
+    known,
+    pct5,
+    txt5: !known ? '--' : (PUBLIC_MODE
+      ? (q['5h_runs'] === 0 ? '满血 (0 次)' : `活跃 (${num(q['5h_runs'])} 次)`)
+      : (q['5h_runs'] === 0 ? '$0.00 (满血)' : `$${num(q['5h_usd']).toFixed(2)} (${num(q['5h_runs'])} 次)`)),
+    pct1: clampPct(q['1w_used_pct']),
+    short1: known ? `~${q['1w_used_pct']}%` : '--',
+    txt1: !known ? '--' : (PUBLIC_MODE
+      ? `~${q['1w_used_pct']}%`
+      : `~${q['1w_used_pct']}% ($${num(q['1w_usd']).toFixed(2)} / ~$${q['1w_anchor_usd']})`),
+  };
+}
+function codexQuota(d) {
+  const q = agentOf(d, 'codex').quota || {};
+  const known = q['1w_used_pct'] != null;
+  const hasCr = q.credits_balance != null;
+  return {
+    pct1: clampPct(q['1w_used_pct']),
+    txt1: known ? `${q['1w_used_pct']}%` : '--',
+    reset: q.reset_cst || '--',
+    crTxt: hasCr ? String(q.credits_balance) : '--',
+    crPct: clampPct(num(q.credits_balance) / 25 * 100),
+  };
+}
+function useColor(pct, base) { return pct >= 95 ? 'var(--danger)' : (pct >= 75 ? 'var(--warn)' : base); }
+
+function runMode(r) { return String(r.mode || ''); }
+const FILTERS = {
+  all: ['全部', () => true],
+  claude: ['Claude', r => runMode(r).startsWith('claude-')],
+  codex: ['Codex', r => runMode(r).startsWith('codex-')],
+  review: ['审查 Review', r => /review|critic/.test(runMode(r))],
+};
+function runKind(r) {
+  if (r.status === 'running') return 'run';
+  if (r.verdict) return r.verdict === 'Go' ? 'go' : 'fix';
+  return (String(r.exit_code) === '0' || r.status === 'ok') ? 'done' : 'err';
+}
+
+const STATE_TAG = {
+  working: ['工作中', 't-ok', 'ok'],
+  idle: ['待命', 't-run', 'ok'],
+  sleepy: ['打瞌睡 · 剩 Credits', 't-warn', 'warn'],
+  sleeping: ['睡觉中 💤', 't-sleep', 'err'],
+};
+function stateTag(a) {
+  const s = STATE_TAG[a.state] || STATE_TAG.idle;
+  return `<span class="tag ${s[1]}">${s[0]}</span>`;
+}
+const FAILOVER = {
+  NORMAL: ['⚡ 正常协作', 'f-ok'],
+  CLAUDE_FAILOVER: ['⚠ Claude 接双岗', 'f-warn'],
+  CODEX_FAILOVER: ['⚠ Codex 接双岗', 'f-warn'],
+  ALL_SLEEPING: ['⛔ 全员休眠', 'f-err'],
+};
+function failoverMode(d) { return (d && d.failover && d.failover.mode) || 'NORMAL'; }
+
+// ==================== HUD / DOCK ====================
+function setBar(id, pct, color) {
+  $(id).style.width = pct + '%';
+  $(id).style.background = color;
+}
+function renderUI() {
+  viewData = buildViewData();
+  const online = !fetchFailed && lastMeta && lastMeta.ssh_connected;
+  $('ssh-dot').className = 'dot ' + (online ? 'ok' : (fetchFailed || lastMeta ? 'err' : 'warn'));
+  $('ssh-text').textContent = PUBLIC_MODE
+    ? (fetchFailed ? '快照加载失败' : '公开展示版 · 已脱敏')
+    : (fetchFailed ? '本地服务异常'
+      : online ? 'SSH 已连接'
+      : lastMeta ? 'SSH 离线 · 请跑 ssh -fNM Sherlock' : '连接中...');
+
+  const d = viewData;
+  if (d) {
+    $('host-info').textContent = PUBLIC_MODE ? 'Sherlock HPC · 公开脱敏快照' : `${d.host} (SLURM=${d.slurm_job_id})`;
+    $('last-sync').textContent = d.timestamp_cst;
+    const cq = claudeQuota(d);
+    const xq = codexQuota(d);
+    setBar('hud-c5', cq.pct5, useColor(cq.pct5, 'var(--ok)'));
+    setBar('hud-c1', cq.pct1, useColor(cq.pct1, 'var(--claude)'));
+    $('hud-c1t').textContent = cq.short1;
+    setBar('hud-x1', xq.pct1, useColor(xq.pct1, 'var(--codex)'));
+    $('hud-x1t').textContent = xq.txt1;
+    $('hud-cr').textContent = `⚡${xq.crTxt}`;
+
+    const fo = FAILOVER[failoverMode(d)] || [d.failover.label || failoverMode(d), 'f-warn'];
+    $('failover-chip').className = 'chip ' + fo[1];
+    $('failover-chip').title = (d.failover && d.failover.label) || fo[0];
+    $('failover-text').textContent = fo[0];
+
+    [['dock-agy', 'antigravity'], ['dock-claude', 'claude'], ['dock-codex', 'codex']].forEach(([id, key]) => {
+      $(id).className = 'dot ' + (STATE_TAG[agentOf(d, key).state] || STATE_TAG.idle)[2];
+    });
+    $('dock-runs').textContent = runsOfData(d).length;
+    const kinds = jobsByKind(d);
+    $('dock-jobs').textContent = `C:${kinds.cpu.length} G:${kinds.gpu.length}`;
+  }
+  refreshDrawer();
+}
+
+function setPreview(mode) {
+  previewMode = mode;
+  $('preview-mode').value = mode;
+  renderUI();
+}
+
+// ==================== DRAWER VIEWS ====================
+let view = null;         // { type, runId? }
+let runReturn = null;    // { type, scroll } – where Back goes from a run report
+let lastFocus = null;
+let runToken = 0;
+
+function meter(label, txt, pct, color) {
+  return `<div class="meter"><div class="meter-label"><span>${esc(label)}</span><span class="mono">${esc(txt)}</span></div>
+    <div class="fuel"><i style="width:${pct}%;background:${color}"></i></div></div>`;
+}
+function claudeMeters(d) {
+  const q = claudeQuota(d);
+  return meter('5h 滚动窗口 · 已用', q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) +
+    meter('1w 周额度 · 已用（周三 02:00 重置 · 1%≈$2.66）', q.txt1, q.pct1, useColor(q.pct1, 'var(--claude)'));
+}
+function codexMeters(d) {
+  const q = codexQuota(d);
+  return meter(`1w 主额度 · 已用（重置 ${q.reset}）`, q.txt1, q.pct1, useColor(q.pct1, 'var(--codex)')) +
+    meter('备用 Credits 油箱 · 剩余', `${q.crTxt} Credits`, q.crPct, 'var(--codex)');
+}
+
+function ticketHtml(r) {
+  const kind = runKind(r);
+  const statusCls = kind === 'run' ? 't-run' : ((String(r.exit_code) === '0' || r.status === 'ok') ? 't-ok' : 't-err');
+  const verdict = r.verdict ? `<span class="tag ${r.verdict === 'Go' ? 't-ok' : 't-err'}">${esc(r.verdict)}</span>` : '';
+  const cost = r.cost_usd != null ? `<span class="mono">$${num(r.cost_usd).toFixed(2)}</span>` : '';
+  return `<button class="ticket" data-run="${esc(r.run_id)}">
+    <span class="ticket-top">
+      <span class="tag ${runMode(r).startsWith('claude-') ? 't-claude' : 't-codex'}">${esc(r.mode)}</span>
+      <strong class="mono">${esc(r.project)}</strong>
+      ${verdict}
+      <span class="tag ${statusCls}">${esc(r.status)} (${esc(r.exit_code)})</span>
+      ${cost}
+      <span class="when mono">${esc(r.mtime_cst)}</span>
+    </span>
+    <span class="ticket-snip">${esc(r.snippet || '(点击查看全文)')}</span>
+  </button>`;
+}
+function ticketList(runs) {
+  return runs.length ? runs.map(ticketHtml).join('') : '<div class="empty">暂无匹配的工单记录</div>';
+}
+
+function lockHtml(lock) {
+  const text = lock && typeof lock === 'object'
+    ? Object.entries(lock).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')
+    : lock;
+  return `<div class="ticket mono">🔒 ${esc(text)}</div>`;
+}
+
+function routesHtml(d) {
+  const mode = failoverMode(d);
+  const row = (key, from, to) =>
+    `<div class="route${mode === key ? ' on' : ''}"><span>${from}</span><span>→</span><span>${to}${mode === key ? '（当前）' : ''}</span></div>`;
+  return `<div class="routes">
+    ${row('NORMAL', '双方都有额度', 'Claude 研发，Codex 质检与杂活')}
+    ${row('CODEX_FAILOVER', 'Claude 没额度', 'Codex 接双岗')}
+    ${row('CLAUDE_FAILOVER', 'Codex 没额度', 'Claude 接双岗，用新的只读会话审稿')}
+    ${row('ALL_SLEEPING', '双方都没额度', '暂停派单，等待重置')}
+  </div>`;
+}
+function previewHtml() {
+  return `<div class="seg">${PREVIEWS.map(([id, label]) =>
+    `<button data-preview="${id}" aria-pressed="${id === previewMode}">${label}</button>`).join('')}</div>`;
+}
+function agentFacts(a, extra) {
+  return `<dl class="kv">
+    <dt>状态</dt><dd>${stateTag(a)}</dd>
+    <dt>当前任务</dt><dd>${esc(a.current_task || '--')}</dd>
+    ${extra}
+  </dl>`;
+}
+
+function slurmSeconds(s) {
+  const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(String(s || '').trim());
+  return m ? num(m[1]) * 86400 + num(m[2]) * 3600 + num(m[3]) * 60 + num(m[4]) : 0;
+}
+function jobHtml(j) {
+  const limit = slurmSeconds(j.limit);
+  const pct = limit ? clampPct(slurmSeconds(j.elapsed) / limit * 100) : 0;
+  const running = j.state === 'RUNNING';
+  return `<div class="ticket">
+    <div class="ticket-top"><strong class="mono">${esc(j.job_id)}</strong><span class="mono">${esc(j.name)}</span>
+      <span class="tag ${running ? 't-ok' : 't-warn'}">${esc(j.state)}</span></div>
+    ${meter('已运行 / 上限', `${j.elapsed ?? '--'} / ${j.limit ?? '--'}`, pct, running ? 'var(--ok)' : 'var(--warn)')}
+    <dl class="kv"><dt>分区</dt><dd class="mono">${esc(j.partition)}</dd>
+      ${/gpu/i.test(j.gres || '') ? `<dt>GRES</dt><dd class="mono">${esc(j.gres)}</dd>` : ''}
+      <dt>节点数</dt><dd class="mono">${esc(j.nodes)}</dd>
+      <dt>节点 / 原因</dt><dd class="mono">${esc(j.reason)}</dd></dl>
+  </div>`;
+}
+
+const JOB_KINDS = { cpu: '🖥️ CPU 任务', gpu: '⚡ GPU 任务' };
+function jobTabs(d) {
+  const kinds = jobsByKind(d);
+  const tab = (key, label) => `<button data-jobs="${key}" aria-pressed="${key === jobFilter}">${label}</button>`;
+  return `<div class="seg">${tab('all', `全部 ${jobsOf(d).length}`)}${tab('cpu', `CPU ${kinds.cpu.length}`)}${tab('gpu', `GPU ${kinds.gpu.length}`)}</div>`;
+}
+function jobSections(d) {
+  const kinds = jobsByKind(d);
+  return Object.keys(JOB_KINDS).filter(k => jobFilter === 'all' || jobFilter === k).map(k =>
+    `<h3>${JOB_KINDS[k]} (${kinds[k].length})</h3>` +
+    (kinds[k].length ? kinds[k].map(jobHtml).join('') : `<div class="empty">当前没有 ${k.toUpperCase()} 作业，机柜待机</div>`)).join('');
+}
+
+// Per-project totals, derived only from the recent_runs we already have.
+function projectStats(d) {
+  const map = new Map();
+  runsOfData(d).forEach(r => {
+    const name = projectOf(r), when = String(r.mtime_cst || '');
+    let p = map.get(name);
+    if (!p) map.set(name, p = { name, runs: 0, claude: 0, codex: 0, go: 0, fix: 0, latest: when });
+    p.runs++;
+    if (FILTERS.claude[1](r)) p.claude++;
+    else if (FILTERS.codex[1](r)) p.codex++;
+    if (r.verdict) p[r.verdict === 'Go' ? 'go' : 'fix']++;
+    // Dates without a year cannot be compared across New Year; keep list order (newest first) then.
+    if (!p.latest || (/^\d{4}-/.test(when) && when > p.latest)) p.latest = when;
+  });
+  return [...map.values()].sort((a, b) => b.runs - a.runs);
+}
+function statHtml(label, value, cls) {
+  return `<div><small>${label}</small><b${cls ? ` class="${cls}"` : ''}>${esc(value)}</b></div>`;
+}
+function projectHtml(p) {
+  const other = p.runs - p.claude - p.codex;
+  return `<section class="proj">
+    <div class="proj-head"><button class="proj-name" data-project="${esc(p.name)}" title="查看该项目的全部工单">${esc(p.name)}</button>
+      <span class="when mono">最近 ${esc(p.latest || '--')}</span></div>
+    <div class="stats">
+      ${statHtml('总工单', p.runs)}${statHtml('Claude', p.claude, 't-claude')}${statHtml('Codex', p.codex, 't-codex')}
+      ${other ? statHtml('其他', other) : ''}
+      ${statHtml('Review Go', p.go, 't-ok')}${statHtml('Fix-First', p.fix, 't-err')}
+    </div>
+    <div class="split" aria-hidden="true"><i style="width:${p.claude / p.runs * 100}%;background:var(--claude)"></i><i style="width:${p.codex / p.runs * 100}%;background:var(--codex)"></i></div>
+  </section>`;
+}
+function stageHtml(color, title, text) {
+  return `<div class="stage-card" style="--c:${color}"><strong>${title}</strong><p>${text}</p></div>`;
+}
+
+const VIEWS = {
+  antigravity: {
+    title: '🧠 Antigravity · 总控台', sub: '本地 Mac：需求拆解、文献阅读、任务调度、验收',
+    html(d) {
+      const locks = d.active_locks || [];
+      return agentFacts(agentOf(d, 'antigravity'), `<dt>活跃写锁</dt><dd class="mono">${locks.length} 个</dd>`) +
+        `<h3>活跃写锁</h3>${locks.length ? locks.map(lockHtml).join('') : '<div class="empty">当前没有写锁，可以派新的写任务</div>'}` +
+        `<h3>额度兜底策略</h3><p>${esc((d.failover && d.failover.label) || '')}</p>${routesHtml(d)}`;
+    },
+  },
+  claude: {
+    title: '🟠 Claude Code · 研发总监', sub: '规划、编码与调试',
+    html(d) {
+      const a = agentOf(d, 'claude');
+      const runs = runsOfData(d).filter(FILTERS.claude[1]);
+      return agentFacts(a, `<dt>模型</dt><dd class="mono">${esc(a.model || 'claude-opus-5-6 (high)')}</dd>`) +
+        `<h3>额度油表</h3>${claudeMeters(d)}<h3>Claude 工单 (${runs.length})</h3>${ticketList(runs)}`;
+    },
+  },
+  codex: {
+    title: '🟢 Codex CLI · 质检与杂活总监', sub: 'Critic、Review 与杂活',
+    html(d) {
+      const a = agentOf(d, 'codex');
+      const runs = runsOfData(d).filter(FILTERS.codex[1]);
+      return agentFacts(a, `<dt>模型</dt><dd class="mono">${esc(a.model || 'gpt-6.3-astra (high)')}</dd>`) +
+        `<h3>额度油表</h3>${codexMeters(d)}<h3>Codex 工单 (${runs.length})</h3>${ticketList(runs)}`;
+    },
+  },
+  board: {
+    title: '📋 工单公告栏', sub: '$SCRATCH/agent-runs',
+    html(d) {
+      return `<div class="seg" id="order-tabs">${orderTabs(d)}</div>
+        <input class="search" id="order-search" type="search" placeholder="搜索项目、模式、摘要或 run id" aria-label="搜索工单" value="${esc(searchText)}" />
+        <div id="order-list">${ticketList(filteredRuns(d))}</div>`;
+    },
+  },
+  slurm: {
+    title: '🖥️ Sherlock 算力队列', sub: 'squeue --me，同步间隔不少于 60 秒（Sherlock Rule 10）',
+    html(d) { return jobTabs(d) + jobSections(d); },
+  },
+  lounge: {
+    title: '🛋️ 额度与兜底指挥台', sub: '没额度就来睡觉',
+    html(d) {
+      return `<div class="gauges">
+          <section><h3>🟠 Claude ${stateTag(agentOf(d, 'claude'))}</h3>${claudeMeters(d)}</section>
+          <section><h3>🟢 Codex ${stateTag(agentOf(d, 'codex'))}</h3>${codexMeters(d)}</section>
+        </div>
+        <h3>兜底路由</h3><p>${esc((d.failover && d.failover.label) || '')}</p>${routesHtml(d)}
+        <h3>办公室动画预览</h3>${previewHtml()}`;
+    },
+  },
+  ledger: {
+    title: '📊 项目档案与统计', sub: '按项目汇总近期工单，点击项目名查看它的工单',
+    html(d) {
+      const list = projectStats(d);
+      if (!list.length) return '<div class="empty">还没有可归档的工单记录</div>';
+      const sum = key => list.reduce((n, p) => n + p[key], 0);
+      return `<div class="stats">
+          ${statHtml('项目', list.length)}${statHtml('近期工单', sum('runs'))}
+          ${statHtml('Review Go', sum('go'), 't-ok')}${statHtml('Fix-First', sum('fix'), 't-err')}
+        </div>
+        <p class="drawer-sub">只统计当前同步到的 ${sum('runs')} 张近期工单，不是历史总账。</p>
+        ${list.map(projectHtml).join('')}`;
+    },
+  },
+  workflow: {
+    title: '🏢 Buyu的AI公司 · Workflow 概览', sub: '三维浊积水道建模 · 四段式 SOP：总控 ⇄ Claude → Codex → Sherlock',
+    html(d) {
+      const kinds = jobsByKind(d);
+      return `<h3>四段式 SOP</h3>
+        ${stageHtml('var(--agy)', '① 🧠 总控 · 拆单派工', 'Antigravity 拆解需求，写任务单并派工，最后负责验收。')}
+        ${stageHtml('var(--claude)', '② 🟠 Claude · 研发', '先出只读方案，再在独立 feature 分支上实现。')}
+        ${stageHtml('var(--codex)', '③ 🟢 Codex · 挑刺', '结论为 <span class="tag t-ok">Go</span> 或 <span class="tag t-err">Fix-First</span>。Fix-First 退回 Claude 修改，Go 才能往下走。')}
+        ${stageHtml('var(--info)', '④ 🖥️ Sherlock · CPU/GPU', '生产 sbatch 需明确授权，并先通过审查。')}
+        <h3>额度兜底：没额度就睡觉，另一位接双岗</h3>${routesHtml(d)}
+        <h3>当前概况</h3><dl class="kv">
+          <dt>研究方向</dt><dd>三维浊积水道建模</dd>
+          <dt>主机</dt><dd class="mono">${esc(d.host)}</dd>
+          <dt>Slurm 会话</dt><dd class="mono">${esc(d.slurm_job_id)}</dd>
+          <dt>近期工单</dt><dd>${runsOfData(d).length} 张</dd>
+          <dt>算力作业</dt><dd>CPU ${kinds.cpu.length} 个，GPU ${kinds.gpu.length} 个</dd></dl>
+        <h3>存储与集群守则</h3><ol class="steps">
+          <li>运行输出放 <span class="mono">$SCRATCH</span>，90 天未修改会被清理。</li>
+          <li>需要长期保留的结果归档到 <span class="mono">$GROUP_HOME</span> 或 <span class="mono">$OAK</span>。</li>
+          <li>登录节点不跑重计算，不留后台进程。</li></ol>`;
+    },
+  },
+};
+
+function scopedRuns(d) { return runsOfData(d).filter(r => !currentProject || projectOf(r) === currentProject); }
+function filteredRuns(d) {
+  const q = searchText.trim().toLowerCase();
+  return scopedRuns(d).filter(FILTERS[currentFilter][1]).filter(r =>
+    !q || [r.run_id, r.mode, r.project, r.status, r.verdict, r.snippet].some(v => String(v ?? '').toLowerCase().includes(q)));
+}
+function orderTabs(d) {
+  return Object.entries(FILTERS).map(([key, [label, test]]) =>
+    `<button data-filter="${key}" aria-pressed="${key === currentFilter}">${label} ${scopedRuns(d).filter(test).length}</button>`).join('') +
+    (currentProject ? `<button data-project="" title="清除项目筛选">📁 ${esc(currentProject)} ✕</button>` : '');
+}
+// Jump to one project's work orders; an empty name clears the project filter.
+function showProject(name) {
+  currentProject = name;
+  if (name) {
+    currentFilter = 'all';
+    searchText = '';
+    openDrawer('board');
+    $('drawer-close').focus({ preventScroll: true });
+  } else {
+    updateOrders();
+    const first = document.querySelector('#order-tabs [data-filter]');
+    if (first) first.focus({ preventScroll: true });
+  }
+}
+function updateOrders() {
+  if (!viewData || !$('order-list')) return;
+  $('order-tabs').innerHTML = orderTabs(viewData);
+  $('order-list').innerHTML = ticketList(filteredRuns(viewData));
+}
+
+// Re-render body HTML while keeping keyboard focus on the equivalent button.
+function keepFocus(fn) {
+  const body = $('drawer-body');
+  const el = document.activeElement;
+  const attr = body.contains(el) ? ['run', 'preview', 'filter', 'project', 'jobs'].find(k => el.dataset[k]) : null;
+  const val = attr && el.dataset[attr];
+  fn();
+  if (attr) {
+    const again = [...body.querySelectorAll(`[data-${attr}]`)].find(n => n.dataset[attr] === val);
+    if (again) again.focus({ preventScroll: true });
+  }
+}
+function paintDrawer() {
+  const v = VIEWS[view.type];
+  $('drawer-title').textContent = v.title;
+  $('drawer-sub').textContent = v.sub;
+  $('drawer-back').hidden = true;
+  const notice = previewMode === 'live' ? ''
+    : '<div class="notice">🎬 预览模式：角色状态与调度为模拟，额度、工单和算力队列不变。</div>';
+  $('drawer-body').innerHTML = viewData ? notice + v.html(viewData)
+    : '<div class="empty">尚未取得 Sherlock 数据，请检查 SSH 连接后刷新</div>';
+}
+function refreshDrawer() {
+  if (!view || view.type === 'run') return;
+  const body = $('drawer-body');
+  const top = body.scrollTop;
+  keepFocus(view.type === 'board' && $('order-list') ? updateOrders : paintDrawer);
+  body.scrollTop = top;
+}
+function showDrawer() {
+  if ($('drawer').classList.contains('open')) return;
+  lastFocus = document.activeElement;
+  $('drawer').inert = false;
+  $('drawer').classList.add('open');
+  $('backdrop').classList.add('open');
+  $('app').inert = true;
+  mouse = null;
+  dockHot = null;
+  $('drawer-close').focus({ preventScroll: true });
+}
+function openDrawer(type) {
+  if (!VIEWS[type]) return;
+  runToken++;
+  view = { type };
+  paintDrawer();
+  $('drawer-body').scrollTop = 0;
+  showDrawer();
+}
+// Entry point for canvas, dock and shortcuts: CPU and GPU panes share one drawer.
+function openPlace(id) {
+  if (id === 'slurm' || id === 'cpu' || id === 'gpu') {
+    jobFilter = id === 'slurm' ? 'all' : id;
+    id = 'slurm';
+  }
+  openDrawer(id);
+}
+function closeDrawer() {
+  if (!view) return;
+  runToken++;
+  view = null;
+  $('app').inert = false;
+  $('drawer').classList.remove('open');
+  $('backdrop').classList.remove('open');
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  $('drawer').inert = true;
+}
+function backFromRun() {
+  const ret = runReturn || { type: 'board', scroll: 0 };
+  openDrawer(ret.type);
+  $('drawer-body').scrollTop = ret.scroll;
+  $('drawer-close').focus({ preventScroll: true });
+}
+
+async function openRun(runId) {
+  const token = ++runToken;
+  runReturn = { type: view && VIEWS[view.type] ? view.type : 'board', scroll: $('drawer-body').scrollTop };
+  view = { type: 'run', runId };
+  $('drawer-title').textContent = runId;
+  $('drawer-sub').textContent = '正在从 Sherlock 读取工单详情...';
+  $('drawer-body').innerHTML = '<div class="empty">加载中...</div>';
+  $('drawer-body').scrollTop = 0;
+  $('drawer-back').hidden = false;
+  showDrawer();
+  $('drawer-back').focus({ preventScroll: true });
+  if (PUBLIC_MODE) {
+    const r = runsOfData(realState).find(x => x.run_id === runId);
+    $('drawer-sub').textContent = r ? `${r.mode || ''} · ${r.project || ''} · ${r.mtime_cst || ''}` : '公开脱敏工单';
+    $('drawer-body').innerHTML =
+      `<div class="notice">🔒 公开展示版已脱敏：为保护未发表的三维浊积水道科研内容与集群隐私，完整 prompt、代码 diff、运行输出与日志仅在本地版可见。</div>` +
+      (r ? `<dl class="kv">
+        <dt>工单类型</dt><dd class="mono">${esc(r.mode || '--')}</dd>
+        <dt>所属分类</dt><dd>${esc(r.project || '--')}</dd>
+        <dt>执行状态</dt><dd>${esc(r.status || '--')} (exit=${esc(r.exit_code ?? '--')})</dd>
+        ${r.verdict ? `<dt>审稿结论</dt><dd>${esc(r.verdict)}</dd>` : ''}
+        <dt>时间</dt><dd class="mono">${esc(r.mtime_cst || '--')}</dd>
+        <dt>脱敏摘要</dt><dd>${esc(r.snippet || '--')}</dd>
+      </dl>` : '<div class="empty">未找到该工单摘要</div>');
+    return;
+  }
+  try {
+    const resp = await fetch('/api/run/' + encodeURIComponent(runId));
+    const d = await resp.json();
+    if (token !== runToken) return;
+    if (!resp.ok) throw new Error(d.error || '加载失败');
+    const m = d.meta || {};
+    $('drawer-sub').textContent = `${m.mode || ''} · ${m.host || ''} · session=${m.session_id || 'none'} · exit=${m.exit_code ?? ''}`;
+    const section = (title, text) => `<h3>${title}</h3><pre>${esc(text)}</pre>`;
+    const has = v => v && String(v).trim();
+    $('drawer-body').innerHTML =
+      section('输出结果 (result.md)', d.result || '(空)') +
+      (has(d.denials) ? section('权限拦截记录 (permission_denials)', d.denials) : '') +
+      (has(d.stderr_tail) ? section('错误输出 (stderr 末尾)', d.stderr_tail) : '') +
+      section('输入任务单 (prompt.txt)', d.prompt || '(无)');
+  } catch (e) {
+    if (token !== runToken) return;
+    $('drawer-sub').textContent = '';
+    $('drawer-body').innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+
+// ==================== PIXEL ENGINE ====================
+// The scene is authored on a 1120x560 logical grid. The backing store matches the
+// real device pixels and R() snaps every edge, so blocks and text stay crisp.
+const VW = 1120, VH = 560, WALL = 204, DY = 352;
+const canvas = $('office');
+const mainCtx = canvas.getContext('2d');
+const bgCanvas = document.createElement('canvas');
+const bgCtx = bgCanvas.getContext('2d');
+const FONT = '"SF Mono", "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
+let g = mainCtx;
+let S = 1;
+let mouse = null;      // logical pointer position
+let dockHot = null;    // hotspot id highlighted from the dock
+let hits = [];
+
+function R(x, y, w, h, c) {
+  if (w <= 0 || h <= 0) return;
+  const x0 = Math.round(Math.round(x) * S), y0 = Math.round(Math.round(y) * S);
+  const x1 = Math.round(Math.round(x + w) * S), y1 = Math.round(Math.round(y + h) * S);
+  g.fillStyle = c;
+  g.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+}
+function T(s, x, y, size, color, align) {
+  g.font = `bold ${(size * S).toFixed(2)}px ${FONT}`;
+  g.fillStyle = color;
+  g.textAlign = align || 'center';
+  g.textBaseline = 'middle';
+  g.fillText(s, Math.round(x * S), Math.round(y * S));
+}
+const widthCache = new Map();
+function textW(s, size) {
+  const key = size + '|' + s;
+  let w = widthCache.get(key);
+  if (w === undefined) {
+    if (widthCache.size > 600) widthCache.clear();
+    mainCtx.font = `bold ${size}px ${FONT}`;
+    w = mainCtx.measureText(s).width;
+    widthCache.set(key, w);
+  }
+  return w;
+}
+function fitText(s, max, size) {
+  if (textW(s, size) <= max) return s;
+  const chars = Array.from(s);
+  while (chars.length > 1 && textW(chars.join('') + '…', size) > max) chars.pop();
+  return chars.join('') + '…';
+}
+function rnd(n) { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
+
+const runCache = new Map();
+function compile(rows) {
+  let out = runCache.get(rows);
+  if (out) return out;
+  out = [];
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      let n = 1;
+      while (x + n < row.length && row[x + n] === row[x]) n++;
+      if (row[x] !== '.') out.push([x, y, n, row[x]]);
+      x += n;
+    }
+  });
+  runCache.set(rows, out);
+  return out;
+}
+function spr(rows, x, y, k, pal, flip) {
+  const w = rows[0].length;
+  for (const [cx, cy, n, ch] of compile(rows)) {
+    if (pal[ch]) R(x + (flip ? w - cx - n : cx) * k, y + cy * k, n * k, k, pal[ch]);
+  }
+}
+// Follow a polyline for `dist` logical pixels.
+function along(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (dist <= len) {
+      const u = len ? dist / len : 0;
+      const dir = Math.abs(bx - ax) < 2 ? 0 : Math.sign(bx - ax);
+      return { x: ax + (bx - ax) * u, y: ay + (by - ay) * u, dir, back: !dir && by < ay };
+    }
+    dist -= len;
+  }
+  const p = pts[pts.length - 1];
+  return { x: p[0], y: p[1], dir: 0 };
+}
+function pathLen(pts) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return n;
+}
+
+// ==================== SPRITES ====================
+const HEADS = {
+  antigravity: [
+    '....HHHHHHHH....',
+    '..HHHhhhhHHHHH..',
+    '.HHHhhhHHHHHHHH.',
+    '.HHHHHHHHHHHHHH.',
+    '.HHHHSHHHHSSHHH.',
+    '.HHSSSSSSSSSSHH.',
+    '.HHSSSSSSSSSSHH.',
+    '.HHSSSSSSSSSSHH.',
+    '.HHSSSSSSSSSSHH.',
+    '.HHBSSSSSSSSBHH.',
+    '.HHHSSSMMSSSHHH.',
+    '.HH..SSSSSS..HH.',
+  ],
+  claude: [
+    '...HH.HHHH.HH...',
+    '..HHHHhhHHHHHH..',
+    '.HHhhHHHHhhHHHH.',
+    'HHHHHHHHHHHHHHHH',
+    '.HHHSHHSSHHSHHH.',
+    'HHHSSSSSSSSSSHHH',
+    '.HHSSSSSSSSSSHH.',
+    '..HSSSSSSSSSSH..',
+    '..SSSSSSSSSSSS..',
+    '...BSSSSSSSSB...',
+    '...SSSSMMSSSS...',
+    '....SSSSSSSS....',
+  ],
+  codex: [
+    '..H..HH..HH..H..',
+    '..HH.HHHHHH.HH..',
+    '..HHHHhhHHHHHH..',
+    '..HHHhhHHHHHHH..',
+    '..AAAAAAAAAAAA..',
+    '..HHSSSSSSSSHH..',
+    '..HSSSSSSSSSSH..',
+    '..HSSSSSSSSSSH..',
+    '..SSSSSSSSSSSS..',
+    '...BSSSSSSSSB...',
+    '...SSSSMMSSSS...',
+    '....SSSSSSSS....',
+  ],
+};
+const TORSO = [
+  '...CCCcSScCCC...',
+  '..CCCCccccCCCC..',
+  '..CCCCCCCCCCCC..',
+  '..CdCCCCCCCCdC..',
+  '..SdCCCCCCCCdS..',
+  '...dddddddddd...',
+];
+const LEGS = [
+  ['....PPPPPPPP....', '....PPP..PPP....', '....PPP..PPP....', '....FFF..FFF....'],
+  ['....PPPPPPPP....', '....PPP..PPP....', '....PPP..FFF....', '....FFF.........'],
+  ['....PPPPPPPP....', '....PPP..PPP....', '....PPP..PPP....', '....FFF..FFF....'],
+  ['....PPPPPPPP....', '....PPP..PPP....', '....FFF..PPP....', '.........FFF....'],
+];
+const CAT_NAP = [
+  '...K.K........',
+  '..KKKKkkKKK...',
+  '.KKKKKkkkKKKK.',
+  '.KDKDKKKKkkKKK',
+  '.KKpKKKKKkkKKK',
+  '.KKKKKKKKKKKKk',
+  '..KKKKKkkkkkk.',
+];
+const CAT_WALK = ['..KK.K....KK.K..', '...KK......KK...'].map((legs, i) => [
+  '.k..........K.K.',
+  'k...........KKKK',
+  'k...........KDKD',
+  'k..KKkkKKKkkKKpK',
+  '.kKKKkkKKKkkKKK.',
+  '..KKKKKKKKKKKK..',
+  '..KKKKKKKKKKKK..',
+  legs,
+  i ? '...KK......KK...' : '..K..K....K..K..',
+]);
+const CAT_SIT = [
+  '..K...K...',
+  '..KK.KK...',
+  '..KKKKK...',
+  '..KDKDK...',
+  '..KKpKK...',
+  '...KKK....',
+  '..KKkKK.k.',
+  '..KKkKK..k',
+  '.KKKKKKK.k',
+  '.KK.K.KKk.',
+];
+const CAT_PAL = { K: '#f6ead2', k: '#dd8a3e', D: '#3b2a20', p: '#f08a9b' };
+// Shiba with a corgi's legs. Frame 0/1 swap both the feet and the tail wag.
+const DOG_WALK = [0, 1].map(i => [
+  '..........G.....G',
+  i ? 'WW........GG...GG' : '..........GG...GG',
+  i ? '.GG.......GGGGGGG' : '.WW.......GGGGGGG',
+  i ? '.GG.......GDGGGDG' : 'WGG.......GDGGGDG',
+  '.GG.......WWWDWWW',
+  '..GGGGGGGGGWWpWW.',
+  '..GGGGGGGGCCCCC..',
+  '..GGGGGGGGGWWW...',
+  '..GGWWWWWWWWGG...',
+  i ? '...gg.GG.gg.GG...' : '..GG.gg...GG.gg..',
+  i ? '...WW.WW.WW.WW...' : '..WW.WW...WW.WW..',
+]);
+const DOG_SIT = [0, 1].map(i => [
+  '..G.....G....',
+  '..GG...GG....',
+  '..GGGGGGG....',
+  '..GDGGGDG....',
+  '..WWWDWWW....',
+  '...WWpWW.....',
+  '...CCCCC.....',
+  i ? '..GGWWWGG....' : '..GGWWWGG..W.',
+  i ? '..GGWWWGG.GW.' : '..GGWWWGG.G..',
+  '.GGGWWWGGGg..',
+  '.GWWgggWWG...',
+]);
+const DOG_NAP = [
+  '..........G....G.',
+  '..GGGGGGG.GG..GG.',
+  '.GGGGGGGGGGGGGGG.',
+  'WGGGGGGGGGGDDGDDG',
+  'WGGGGGGGGGWWWDWWW',
+  '.GGGWWWWGGGWWWWW.',
+  '..WWW..WWW.......',
+];
+const DOG_PAL = { G: '#e8942f', g: '#c06f1f', W: '#fff1d6', D: '#33211a', p: '#ff7f96', C: '#2f9fd8' };
+const DOG_PAL_SHUT = { ...DOG_PAL, p: DOG_PAL.W };      // tongue in
+
+const LOOK = {
+  antigravity: {
+    pal: { H: '#6f63c9', h: '#a79cf0', S: '#fcd9bd', B: '#f5a99b', M: '#b5564e', C: '#7c3aed', c: '#c4b0fb', d: '#5423ad', P: '#2b3358', F: '#e6e9f5' },
+    rgb: '196,176,251', screen: '#1d1747', name: 'Antigravity Neon · 总控',
+  },
+  claude: {
+    pal: { H: '#8f3f1c', h: '#c86a35', S: '#fbd3b0', B: '#f39c84', M: '#a8483c', C: '#e08a1e', c: '#ffd58a', d: '#a85f0c', P: '#3c3f55', F: '#7a4a2a' },
+    rgb: '255,196,107', screen: '#2b1a10', name: 'Claude Opus 5.6 · 研发',
+  },
+  codex: {
+    pal: { H: '#1d2233', h: '#46506f', S: '#f1c39c', B: '#e69580', M: '#97443a', C: '#0f9f72', c: '#86efc5', d: '#08694b', P: '#2a3144', F: '#d8dde8', A: '#34d399' },
+    rgb: '110,231,183', screen: '#08251d', name: 'Codex Astra 6.3 · 质检',
+  },
+};
+// Seen from behind: hair covers the face, the collar loses its skin and trim.
+for (const look of Object.values(LOOK)) {
+  const p = look.pal;
+  look.headBack = { ...p, S: p.H, B: p.H, M: p.H };
+  look.torsoBack = { ...p, c: p.C };
+}
+const BRAIN = ['.PPpPP.', 'PPpPpPP', 'PpPpPpP', 'PPPpPPP', '.PP.PP.'];
+const TROPHY = [
+  '.GGGGGGGGG.',
+  'GgGyGGGGGgG',
+  'G.GyGGGGG.G',
+  'GgGyGGGGGgG',
+  '.GGyGGGGGG.',
+  '...GGGGG...',
+  '....GGG....',
+  '.....G.....',
+  '....GGG....',
+  '..BBBBBBB..',
+];
+const DESKS = [
+  { key: 'antigravity', x: 44 },
+  { key: 'claude', x: 290 },
+  { key: 'codex', x: 536 },
+];
+const DESK_W = 176;
+const seatX = d => d.x + 116;
+
+function drawHead(key, x, y, k, o) {
+  spr(HEADS[key], x, y, k, o.back ? LOOK[key].headBack : LOOK[key].pal);
+  const dir = o.dir || 0;
+  if (o.back) {
+    R(x + 5 * k, y + 7 * k, k, 3 * k, LOOK[key].pal.h);
+    R(x + 9 * k, y + 6 * k, k, 3 * k, LOOK[key].pal.h);
+  } else if (o.closed || o.blink) {
+    R(x + (4 + dir) * k, y + 8 * k, 2 * k, 2, '#2a1f33');
+    R(x + (10 + dir) * k, y + 8 * k, 2 * k, 2, '#2a1f33');
+  } else {
+    for (const ex of [5 + dir, 10 + dir]) {
+      R(x + ex * k, y + 7 * k, k, 2 * k, '#1b1730');
+      R(x + ex * k, y + 7 * k, 1, 1, '#ffffff');
+    }
+  }
+  if (key === 'antigravity') {
+    if (!o.closed && !o.back) {
+      for (const gx of [4 + dir, 9 + dir]) {
+        R(x + gx * k, y + 6 * k, 3 * k, 3 * k + 1, 'rgba(125,220,255,.3)');
+        R(x + gx * k, y + 6 * k, 3 * k, 1, '#38bdf8');
+        R(x + gx * k, y + 9 * k, 3 * k, 1, '#38bdf8');
+      }
+      R(x + (7 + dir) * k, y + 7 * k, 2 * k, 1, '#38bdf8');
+    }
+    R(x + 4 * k, y - 2, 8 * k, 3, '#2dd4ee');           // headset band
+    R(x, y + 5 * k, 2 * k, 4 * k, '#2dd4ee');
+    R(x + 14 * k, y + 5 * k, 2 * k, 4 * k, '#2dd4ee');
+  }
+}
+function drawTorso(key, x, y, k, back) {
+  if (back) { spr(TORSO, x, y, k, LOOK[key].torsoBack); return; }
+  spr(TORSO, x, y, k, LOOK[key].pal);
+  if (key === 'antigravity') {
+    R(x + 23, y + 6, 2, 2, '#f3ecff'); R(x + 21, y + 8, 6, 2, '#f3ecff'); R(x + 19, y + 10, 10, 2, '#f3ecff');
+  } else if (key === 'claude') {
+    R(x + 23, y + 5, 2, 8, '#fff4df'); R(x + 20, y + 8, 8, 2, '#fff4df');
+    R(x + 21, y + 6, 1, 1, '#fff4df'); R(x + 26, y + 6, 1, 1, '#fff4df');
+    R(x + 21, y + 11, 1, 1, '#fff4df'); R(x + 26, y + 11, 1, 1, '#fff4df');
+  } else {
+    R(x + 18, y + 5, 2, 2, '#e3fff2'); R(x + 20, y + 7, 2, 2, '#e3fff2');
+    R(x + 18, y + 9, 2, 2, '#e3fff2'); R(x + 24, y + 11, 6, 2, '#e3fff2');
+  }
+}
+function blinking(key, f) { return (f + key.length * 23) % 118 < 5; }
+
+// ==================== STATIC ROOM (painted once per resize) ====================
+function paintRoom() {
+  // Wall, crown moulding, wainscot
+  R(0, 0, VW, WALL, '#3e4877');
+  for (let x = 0; x < VW; x += 28) R(x, 8, 14, 160, '#434e80');
+  R(0, 0, VW, 8, '#5f6ba3');
+  R(0, 8, VW, 2, '#2f3862');
+  R(0, 168, VW, 30, '#6b4731');
+  R(0, 168, VW, 3, '#94674a');
+  for (let x = 6; x < VW; x += 44) { R(x, 175, 34, 17, '#5d3c29'); R(x, 191, 34, 1, '#80573e'); }
+  R(0, 198, VW, 6, '#3c281d');
+
+  // Oak planks
+  const oak = ['#b27a47', '#a97241', '#ba834f', '#a16b3b'];
+  for (let row = 0, y = WALL; y < VH; row++, y += 18) {
+    for (let x = -Math.floor(rnd(row) * 90), i = 0; x < VW; i++) {
+      const w = 78 + Math.floor(rnd(row * 31 + i) * 60);
+      R(x, y, w, 18, oak[Math.floor(rnd(row * 17 + i * 5) * 4)]);
+      R(x + 8 + rnd(row + i * 9) * 20, y + 6, 20 + rnd(i * 3 + row) * 26, 1, 'rgba(80,45,20,.28)');
+      R(x + 20, y + 12, 16 + rnd(i * 7 + row) * 20, 1, 'rgba(80,45,20,.2)');
+      R(x + w - 1, y, 1, 18, '#7e522d');
+      x += w;
+    }
+    R(0, y + 17, VW, 1, '#865831');
+  }
+  R(0, WALL, VW, 8, 'rgba(40,20,10,.32)');
+  R(0, WALL + 8, VW, 8, 'rgba(40,20,10,.15)');
+
+  paintArchive();
+  paintWhiteboard();
+  paintRockCabinet();
+  paintBulletinFrame();
+  paintCoffeeBar();
+  paintServerRoom();
+
+  // Aisle runner rug
+  R(36, 436, 690, 58, '#7b2f3a');
+  R(42, 441, 678, 48, '#8f3a45');
+  R(48, 446, 666, 2, '#e3b872');
+  R(48, 482, 666, 2, '#e3b872');
+  for (let x = 62; x < 706; x += 34) { R(x + 4, 462, 8, 6, '#e3b872'); R(x + 6, 460, 4, 10, '#e3b872'); }
+  for (let y = 438; y < 492; y += 6) { R(31, y, 5, 3, '#e3b872'); R(726, y, 5, 3, '#e3b872'); }
+
+  // Lounge rug
+  R(800, 456, 316, 92, '#43356b');
+  R(806, 462, 304, 80, '#574689');
+  R(814, 470, 288, 64, '#4b3b79');
+  for (let x = 824; x < 1096; x += 24) { R(x, 474, 4, 4, '#a594dd'); R(x + 12, 526, 4, 4, '#a594dd'); }
+
+  // Cat bed next to the warm racks
+  R(772, 344, 62, 8, 'rgba(40,20,10,.25)');
+  R(774, 328, 58, 20, '#4a6fa0');
+  R(778, 324, 50, 6, '#6b93c7');
+  R(780, 332, 46, 11, '#c9d9ee');
+}
+
+// Project archive: trophy on top, nameplate, three shelves of binders, cupboard.
+function paintArchive() {
+  const x = 336, y = 52;
+  R(x + 4, 212, 84, 6, 'rgba(40,20,10,.3)');
+  R(x, y, 84, 162, '#5a3820');
+  R(x - 2, y, 88, 4, '#a8713f');
+  spr(TROPHY, x + 31, y - 20, 2, { G: '#ffd166', g: '#d99a2b', y: '#fff3c4', B: '#754b2d' });
+  R(x + 14, y + 7, 56, 15, '#8a6d1f'); R(x + 15, y + 8, 54, 13, '#ffe08a');
+  T('项目档案', x + 42, y + 15, 10, '#4a2f0c');
+  const cols = ['#d9574a', '#e8a33d', '#3f9c86', '#4f7fd0', '#8b6bd1', '#c2486f', '#5e7f4a'];
+  for (let s = 0; s < 3; s++) {
+    const top = y + 25 + s * 37;
+    R(x + 5, top, 74, 33, '#38210f');
+    R(x + 5, top + 33, 74, 4, '#7b4f2d');
+    const n = s === 1 ? 3 : 5;
+    for (let i = 0; i < n; i++) {
+      const bx = x + 7 + i * 14, h = 27 + (i * 2 + s) % 3, by = top + 33 - h;
+      R(bx, by, 13, h, cols[(s * 3 + i) % cols.length]);
+      R(bx, by, 2, h, 'rgba(255,255,255,.28)'); R(bx + 12, by, 1, h, 'rgba(0,0,0,.35)');
+      R(bx + 3, by + 4, 8, 10, '#fffaf0');
+      R(bx + 4, by + 6, 6, 1, '#5a6a94'); R(bx + 4, by + 8, 6, 1, '#5a6a94'); R(bx + 4, by + 10, 4, 1, '#d9574a');
+      R(bx + 5, by + 18, 4, 4, '#2a1a0e'); R(bx + 6, by + 19, 2, 2, '#d3dcec');
+    }
+    if (s === 1) {            // framed bar chart
+      R(x + 52, top + 8, 25, 22, '#c49a55'); R(x + 54, top + 10, 21, 18, '#fffaf0');
+      [5, 9, 7, 13].forEach((h, i) => R(x + 56 + i * 5, top + 26 - h, 3, h, ['#e08a1e', '#0f9f72', '#e08a1e', '#7c3aed'][i]));
+    }
+  }
+  for (const dx of [5, 43]) { R(x + dx, y + 137, 36, 22, '#7b4f2d'); R(x + dx + 2, y + 139, 32, 18, '#8a5a36'); }
+  R(x + 36, y + 146, 3, 5, '#e3b872'); R(x + 45, y + 146, 3, 5, '#e3b872');
+  // Floor paper stack
+  R(424, 212, 26, 4, 'rgba(40,20,10,.3)');
+  for (let p = 0; p < 11; p++) R(424 + Math.floor(rnd(p) * 4), 210 - p * 4, 22, 3, p % 3 ? '#fbf6e8' : '#d8d1bd');
+  R(428, 172, 14, 1, '#5a6a94');
+}
+
+function paintWhiteboard() {
+  R(458, 28, 218, 128, 'rgba(20,20,50,.3)');
+  R(454, 22, 218, 128, '#9ba8bf');
+  R(454, 22, 218, 2, '#d5ddea');
+  R(459, 27, 208, 118, '#f6f9fd');
+  R(480, 150, 166, 5, '#7e8ba3');
+  R(500, 147, 14, 3, '#e5484d'); R(520, 147, 14, 3, '#3b82f6'); R(540, 147, 14, 3, '#22a06b'); R(610, 145, 22, 5, '#3c4660');
+  T('BUYU AI WORKFLOW', 563, 37, 11.5, '#27324d');
+  ['#7c3aed', '#e08a1e', '#0f9f72'].forEach((c, i) => { R(470 + i * 9, 34, 6, 6, c); R(632 + i * 9, 34, 6, 6, c); });
+
+  // Node cards: three teammates and the cluster
+  for (const n of FLOW) {
+    R(n.x - 19, 56, 38, 35, n.edge); R(n.x - 17, 58, 34, 31, n.tint);
+    if (n.key) {
+      drawHead(n.key, n.x - 16, 62, 2, {});
+      R(n.x - 11, 86, 22, 3, LOOK[n.key].pal.C);
+    } else {
+      R(n.x - 13, 61, 26, 27, '#1c2338');
+      for (let u = 0; u < 3; u++) { R(n.x - 11, 63 + u * 8, 22, 6, '#3c4769'); R(n.x - 9, 65 + u * 8, 9, 2, '#8b99c4'); }
+    }
+    T(n.top, n.x, 98, n.top.length > 8 ? 7.5 : 9, '#27324d');
+    T(n.sub, n.x, 108, 8.5, n.edge);
+  }
+  spr(BRAIN, 479, 48, 2, { P: '#f7a8c0', p: '#d9688f' });
+  for (const [x, c, hi] of [[537, '#f08a24', '#ffd0a0'], [588, '#12a86f', '#a7f3d0']]) {
+    R(x - 4, 50, 8, 10, c); R(x - 5, 51, 10, 8, c); R(x - 3, 52, 2, 2, hi);
+  }
+  flowArrow(505.5, 68, 1, '#7d55b8'); flowArrow(505.5, 79, -1, '#e08a1e');
+  flowArrow(556.5, 73, 1, '#5b6785');
+  flowArrow(608, 73, 1, '#0f9f72');
+
+  // Failover rule: no quota -> nap on the sofa, the other one covers both jobs
+  R(464, 116, 198, 26, '#e3b872'); R(465, 117, 196, 24, '#fff3cf');
+  T('没额度', 492, 130, 10, '#5b3517');
+  flowArrow(512, 128, 1, '#5b3517');
+  R(532, 121, 22, 9, '#7d55b8'); R(532, 129, 22, 7, '#b18ae6');
+  R(529, 125, 4, 12, '#5d3a92'); R(553, 125, 4, 12, '#5d3a92'); R(531, 137, 3, 2, '#4b2f1c'); R(552, 137, 3, 2, '#4b2f1c');
+  R(534, 125, 7, 6, '#fbd3b0'); R(534, 123, 7, 3, '#8f3f1c'); R(541, 127, 11, 5, '#e08a1e');
+  T('z', 562, 128, 8, '#4f7fd0'); T('Z', 569, 123, 10, '#4f7fd0');
+  T('· 互接双岗', 617, 130, 10, '#5b3517');
+}
+const FLOW = [
+  { x: 486, key: 'antigravity', top: 'Antigravity', sub: '总控', edge: '#7d55b8', tint: '#ece4ff' },
+  { x: 537, key: 'claude', top: 'Claude', sub: '研发', edge: '#c06a10', tint: '#ffe9c7' },
+  { x: 588, key: 'codex', top: 'Codex', sub: '挑刺/GO', edge: '#0b7d59', tint: '#d3fbdf' },
+  { x: 639, key: '', top: 'Sherlock', sub: 'CPU/GPU', edge: '#2468a8', tint: '#dbeeff' },
+];
+function flowArrow(x, y, dir, c) {      // 12 px wide, centred on y + 1
+  const px = (dx, dy, w, h) => R(dir > 0 ? x + dx : x + 12 - dx - w, y + dy, w, h, c);
+  px(0, 0, 8, 2); px(7, -2, 2, 6); px(9, -1, 2, 4); px(11, 0, 1, 2);
+}
+
+function paintRockCabinet() {
+  R(472, 212, 184, 6, 'rgba(40,20,10,.3)');
+  R(470, 184, 184, 30, '#754b2d');
+  R(468, 180, 188, 5, '#a8713f');
+  for (let i = 0; i < 4; i++) {
+    R(474 + i * 45, 188, 41, 22, '#8a5a36');
+    R(490 + i * 45, 197, 9, 3, '#e3b872');
+  }
+  // Core samples and specimens
+  const cores = [['#d8b36a', '#8c6d4f', '#c98f4b'], ['#7e92a8', '#d8b36a', '#5b6b80'], ['#b77f52', '#e5cd92', '#7f9670']];
+  cores.forEach((c, i) => {
+    R(484 + i * 20, 160, 12, 20, c[0]); R(484 + i * 20, 166, 12, 6, c[1]); R(484 + i * 20, 174, 12, 6, c[2]);
+    R(484 + i * 20, 160, 3, 20, 'rgba(255,255,255,.25)');
+  });
+  R(560, 170, 18, 10, '#9d7fd6'); R(564, 164, 6, 8, '#c5b0f0'); R(572, 166, 4, 6, '#e0d4fb');
+  R(590, 172, 20, 8, '#6f7a87'); R(594, 168, 11, 5, '#8c98a6');
+  R(624, 166, 20, 14, '#2f3a55'); R(626, 168, 16, 10, '#7cc0f2'); R(628, 174, 12, 4, '#e3b872');
+}
+
+function paintBulletinFrame() {
+  R(694, 26, 136, 112, 'rgba(20,20,50,.3)');
+  R(752, 12, 4, 8, '#c9b48a');
+  R(690, 18, 136, 114, '#6b4426');
+  R(690, 18, 136, 2, '#96643b');
+  R(695, 23, 126, 104, '#c4925a');
+  for (let i = 0; i < 90; i++) R(696 + rnd(i) * 122, 24 + rnd(i + 200) * 100, 2, 1, i % 2 ? '#a87742' : '#d9ab74');
+}
+
+function paintCoffeeBar() {
+  R(694, 224, 136, 6, 'rgba(40,20,10,.32)');
+  R(690, 180, 136, 46, '#80492f');
+  R(686, 175, 144, 6, '#ece4d6');
+  R(686, 181, 144, 2, '#b8ab96');
+  for (let i = 0; i < 4; i++) { R(695 + i * 33, 187, 28, 34, '#965a3b'); R(717 + i * 33, 201, 3, 7, '#e3b872'); }
+  // Espresso machine
+  R(700, 142, 40, 33, '#c33d3d');
+  R(700, 142, 40, 4, '#e86a62');
+  R(704, 149, 32, 10, '#2b2f3f');
+  R(707, 152, 4, 4, '#6ee7b7'); R(714, 152, 4, 4, '#ffd166'); R(724, 151, 9, 6, '#dbe3ef');
+  R(706, 161, 28, 12, '#371d1d'); R(717, 160, 6, 4, '#aeb8c8');
+  R(715, 166, 9, 7, '#ffffff'); R(724, 168, 2, 3, '#ffffff');
+  // Cup tower, cookie jar, donuts
+  for (let i = 0; i < 4; i++) { R(746, 169 - i * 6, 12, 5, '#ffffff'); R(746, 172 - i * 6, 12, 2, '#7cc0f2'); }
+  R(764, 155, 18, 20, 'rgba(205,232,248,.8)'); R(765, 151, 16, 4, '#d9574a');
+  R(767, 162, 6, 5, '#b77f3e'); R(774, 165, 6, 5, '#c98f4b'); R(767, 169, 13, 5, '#a86f33');
+  R(788, 172, 34, 3, '#dbe3ef');
+  R(790, 165, 13, 7, '#e58fb0'); R(795, 167, 3, 3, '#c4925a');
+  R(806, 165, 13, 7, '#7a4a2a'); R(811, 167, 3, 3, '#c4925a');
+}
+
+// One 98 px rack centred in each glass pane; the divider sits at x 980-985.
+const RACKS = [{ kind: 'cpu', x: 865 }, { kind: 'gpu', x: 1003 }];
+const RACK_LED = {
+  cpu: { trim: '#38bdf8', text: '#7dd3fc', on: ['#22d3ee', '#60a5fa', '#38bdf8'], off: '#123a5c' },
+  gpu: { trim: '#ffd166', text: '#6ee7b7', on: ['#34d399', '#ffd166', '#10e08a'], off: '#14463a' },
+};
+function paintServerRoom() {
+  R(846, 0, 274, 262, '#151d35');
+  for (let y = 16; y < 210; y += 24) R(846, y, 274, 1, '#1e2948');
+  R(846, 210, 274, 52, '#26304f');
+  for (let x = 846; x < VW; x += 26) R(x, 210, 1, 52, '#364268');
+  R(846, 234, 274, 1, '#364268');
+  for (const { kind, x } of RACKS) {
+    const trim = RACK_LED[kind].trim;
+    R(x - 9, 11, 116, 24, '#0a0f1f');                  // header plaque
+    R(x - 9, 11, 116, 2, trim);
+    R(x - 9, 39, 116, 5, '#46537c');                   // cable tray
+    R(x + 5, 252, 92, 8, 'rgba(0,0,0,.4)');
+    R(x, 50, 98, 206, '#080c18');
+    R(x + 3, 53, 92, 200, '#2a3350');
+    R(x + 47, 44, 4, 8, trim);
+    for (let u = 0; u < 7; u++) {
+      const y = 58 + u * 27;
+      R(x + 7, y, 84, 23, '#10172b');
+      R(x + 7, y, 84, 1, '#4a5781');
+      if (kind === 'cpu') for (let v = 0; v < 9; v++) R(x + 36 + v * 4, y + 5, 2, 13, '#2f3b5f');
+    }
+  }
+  // Knee wall below the glass, with the lounge sign backing
+  R(846, 262, 274, 68, '#6b4731');
+  R(846, 262, 274, 4, '#a5775a');
+  for (let x = 854; x < 1110; x += 44) R(x, 272, 36, 48, '#5d3c29');
+  R(846, 324, 274, 6, '#3c281d');
+  R(846, 330, 274, 10, 'rgba(40,20,10,.3)');
+  R(884, 271, 198, 34, '#0d0a1c');
+  R(886, 273, 194, 30, '#1b1335');
+}
+
+// ==================== WINDOW: STANFORD ⇄ USTC ====================
+const SKY = {
+  day: ['#4aa3e6', '#5aafeb', '#6fbbef', '#87c8f3', '#a0d5f6', '#bae1f8', '#d2edfb', '#e6f6fc'],
+  sunset: ['#3d2c70', '#5c3581', '#88428b', '#b85186', '#df6b76', '#f48d60', '#fcb45e', '#ffd77c'],
+  night: ['#0b1130', '#0e1638', '#121c43', '#17244e', '#1d2c5a', '#243565', '#2b3e70', '#33477a'],
+};
+const clockIn = timeZone => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// Each view brings its own local time (which drives the sky), sign text and small talk.
+const SCENES = {
+  stanford: {
+    time: clockIn('America/Los_Angeles'), next: 'ustc', paint: drawStanford,
+    sign: t => `STANFORD ${t} · 点窗切中科大`,
+    say: {
+      day: ['🌴 棕榈树真好看', '☀️ 加州阳光真好'],
+      sunset: ['🌅 看胡佛塔落日', '🌴 棕榈树真好看'],
+      night: ['✨ 胡佛塔的星空', '🌴 棕榈树真好看'],
+    },
+  },
+  ustc: {
+    time: clockIn('Asia/Shanghai'), next: 'stanford', paint: drawUstc,
+    sign: t => `USTC 中科大 ${t} · 点窗切斯坦福`,
+    say: {
+      day: ['🌸 樱花大道好美', '🏫 想念中科大东区'],
+      sunset: ['🌸 樱花大道好美', '🏫 想念中科大东区'],
+      night: ['✨ 看看合肥夜空', '🌸 樱花大道好美', '🏫 想念中科大东区'],
+    },
+  },
+};
+const SCENE_KEY = 'pixel-office-window';
+let scene = 'stanford';
+try {                                   // storage can be blocked; the default still works
+  const saved = localStorage.getItem(SCENE_KEY);
+  if (Object.hasOwn(SCENES, saved)) scene = saved;
+} catch (e) { /* keep the default */ }
+let sceneClock = '';
+let sceneClockAt = -1e9;
+
+function toggleScene() {
+  scene = SCENES[scene].next;
+  sceneClockAt = -1e9;
+  try { localStorage.setItem(SCENE_KEY, scene); } catch (e) { /* not persisted */ }
+}
+function skyPhase() {
+  const h = parseInt(sceneClock, 10);
+  if (h < 6 || h >= 19) return 'night';
+  if (h < 8 || h >= 16) return 'sunset';
+  return 'day';
+}
+function drawPalm(x, by, h, sway, trunk, leaf) {
+  R(x, by - h, 3, h, trunk);
+  const s = x + sway;
+  R(s - 12, by - h - 2, 13, 3, leaf); R(s + 2, by - h - 2, 13, 3, leaf);
+  R(s - 15, by - h + 1, 5, 5, leaf); R(s + 13, by - h + 1, 5, 5, leaf);
+  R(s - 8, by - h - 6, 8, 4, leaf); R(s + 3, by - h - 6, 8, 4, leaf);
+  R(s - 6, by - h + 1, 4, 6, leaf); R(s + 5, by - h + 1, 4, 6, leaf);
+  R(s - 2, by - h - 9, 6, 5, leaf);
+}
+// Hills, Hoover Tower, the Main Quad and palms.
+function drawStanford(phase, f, wx, ww) {
+  const farHill = { day: '#7fae86', sunset: '#7b4a78', night: '#1a2550' }[phase];
+  const nearHill = { day: '#5f9a63', sunset: '#5a3565', night: '#141d42' }[phase];
+  for (let x = wx; x < wx + ww; x += 6) {
+    const a = 22 + 7 * Math.sin(x * 0.028) + 4 * Math.sin(x * 0.075 + 1);
+    const b = 14 + 5 * Math.sin(x * 0.04 + 2);
+    R(x, 142 - a, 6, a, farHill);
+    R(x, 144 - b, 6, b, nearHill);
+  }
+
+  const c = {
+    day: { wall: '#ead0a0', shade: '#c7a471', roof: '#c4593f', slot: '#7a6248', lit: '#7a6248' },
+    sunset: { wall: '#b97a72', shade: '#8c5566', roof: '#8e3a48', slot: '#4a2c50', lit: '#ffd98a' },
+    night: { wall: '#2c3868', shade: '#222c56', roof: '#3a2a55', slot: '#141b3c', lit: '#ffd98a' },
+  }[phase];
+  R(116, 124, 172, 4, c.roof); R(120, 120, 60, 4, c.roof); R(224, 120, 56, 4, c.roof);
+  R(118, 128, 168, 14, c.wall);
+  for (let x = 123; x < 282; x += 10) { R(x, 132, 5, 10, c.slot); R(x + 1, 131, 3, 1, c.slot); }
+  R(190, 66, 24, 76, c.wall); R(207, 66, 7, 76, c.shade);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 7; j++) R(194 + k * 6, 72 + j * 9, 2, 6, (j * 3 + k) % 4 ? c.slot : c.lit);
+  R(187, 62, 30, 5, c.wall); R(187, 66, 30, 1, c.shade);
+  R(192, 51, 20, 11, c.wall); R(206, 51, 6, 11, c.shade);
+  R(195, 53, 3, 9, c.lit); R(200, 53, 4, 9, c.lit); R(206, 53, 3, 9, c.lit);
+  R(193, 47, 18, 4, c.roof); R(195, 43, 14, 4, c.roof); R(198, 40, 8, 3, c.roof); R(201, 32, 2, 8, c.shade);
+
+  const trunk = { day: '#8a6239', sunset: '#3a2142', night: '#0e1531' }[phase];
+  const leaf = { day: '#2f8a4c', sunset: '#40274f', night: '#121b3d' }[phase];
+  const sway = i => Math.round(Math.sin(f / 38 + i) * 1.6);
+  R(wx, 140, ww, 8, { day: '#63b15f', sunset: '#4d3059', night: '#101838' }[phase]);
+  drawPalm(58, 146, 62, sway(0), trunk, leaf);
+  drawPalm(88, 146, 44, sway(1.4), trunk, leaf);
+  drawPalm(150, 146, 34, sway(2.2), trunk, leaf);
+  drawPalm(300, 146, 54, sway(3.1), trunk, leaf);
+}
+function puffBlob(cx, cy, w, h, c) {     // rounded pixel cluster
+  R(cx - w / 2 + 3, cy - h / 2, w - 6, h, c); R(cx - w / 2, cy - h / 2 + 3, w, h - 6, c);
+}
+// `k` scales the whole tree so the avenue recedes towards the library.
+function drawCherry(x, by, k, sway, c) {
+  const top = by - 36 * k, s = x + sway;
+  R(x - 2 * k, top, 4 * k, 36 * k, c.trunk);
+  R(x - 9 * k, top + 6 * k, 8 * k, 3 * k, c.trunk); R(x + 1 * k, top + 9 * k, 9 * k, 3 * k, c.trunk);
+  puffBlob(s, top - 1 * k, 50 * k, 22 * k, c.deep);
+  puffBlob(s - 13 * k, top - 7 * k, 26 * k, 20 * k, c.mid);
+  puffBlob(s + 13 * k, top - 8 * k, 26 * k, 20 * k, c.mid);
+  puffBlob(s, top - 16 * k, 32 * k, 18 * k, c.mid);
+  puffBlob(s - 5 * k, top - 19 * k, 18 * k, 9 * k, c.pale);
+  puffBlob(s + 15 * k, top - 12 * k, 12 * k, 7 * k, c.pale);
+  puffBlob(s - 18 * k, top - 10 * k, 11 * k, 7 * k, c.pale);
+  for (let i = 0; i < 12 * k; i++) {
+    R(s + (rnd(i + x) - 0.5) * 42 * k, top - 16 * k + rnd(i * 3 + x) * 22 * k, 2, 2, i % 3 ? c.pale : c.deep);
+  }
+}
+// USTC east campus: brick-and-ivory library, campus gate and the cherry blossom avenue.
+function drawUstc(phase, f, wx, ww) {
+  const c = {
+    day: { hill: '#9cc4a4', brick: '#b9553f', brickD: '#96402f', ivory: '#f6e8c8', shade: '#d9c49a', roof: '#7d3a2e', slot: '#5b7f9c', lit: '#8db6d1', lawn: '#7cc26a', path: '#eadbb8', trunk: '#6b4030', deep: '#e87fa6', mid: '#f9a8c5', pale: '#ffd9e6', ink: '#8a2c22' },
+    sunset: { hill: '#7b4a78', brick: '#8c3d48', brickD: '#6c2d40', ivory: '#e0a58c', shade: '#b67c78', roof: '#542745', slot: '#4a2c50', lit: '#ffd98a', lawn: '#5c4360', path: '#c58f80', trunk: '#41243a', deep: '#bd5287', mid: '#e27fa4', pale: '#ffb9c4', ink: '#5a1f35' },
+    night: { hill: '#1a2550', brick: '#43305a', brickD: '#33264c', ivory: '#59608e', shade: '#424a78', roof: '#241d42', slot: '#182044', lit: '#ffd98a', lawn: '#17264a', path: '#3a4470', trunk: '#191734', deep: '#6d4a83', mid: '#9566a0', pale: '#c892bf', ink: '#ffe3a3' },
+  }[phase];
+  for (let x = wx; x < wx + ww; x += 6) {
+    const a = 16 + 16 * Math.exp(-(((x - 250) / 46) ** 2)) + 3 * Math.sin(x * 0.07);
+    R(x, 142 - a, 6, a, c.hill);
+  }
+  R(wx, 138, ww, 10, c.lawn);
+
+  // Library: brick wings with ivory bands around a taller ivory hall
+  R(98, 100, 134, 40, c.brick); R(98, 137, 134, 3, c.brickD);
+  R(94, 96, 142, 5, c.roof); R(98, 101, 134, 2, c.ivory); R(98, 118, 134, 2, c.ivory);
+  for (let i = 0; i < 13; i++) for (let j = 0; j < 2; j++) {
+    R(102 + i * 10, 106 + j * 17, 6, 9, rnd(i * 5 + j) > 0.45 ? c.lit : c.slot);
+    R(104 + i * 10, 106 + j * 17, 1, 9, c.brickD);
+  }
+  R(148, 78, 58, 62, c.ivory); R(198, 78, 8, 62, c.shade);
+  R(142, 73, 70, 6, c.roof); R(149, 68, 56, 5, c.roof); R(159, 64, 36, 4, c.roof);
+  R(148, 79, 58, 2, c.shade);
+  for (let i = 0; i < 4; i++) { R(153 + i * 13, 98, 8, 20, i % 3 ? c.lit : c.slot); R(156 + i * 13, 98, 1, 20, c.ivory); R(153 + i * 13, 107, 8, 1, c.ivory); }
+  R(171, 83, 12, 11, c.brick); R(173, 85, 8, 7, '#fffaf0'); R(176, 86, 1, 3, '#27324d'); R(176, 88, 3, 1, '#27324d');
+  R(163, 121, 28, 3, c.brick); R(168, 124, 18, 16, c.slot); R(170, 126, 6, 14, c.lit); R(178, 126, 6, 14, c.lit);
+  R(160, 138, 34, 2, c.shade);
+  R(176, 46, 2, 18, c.shade);
+  const wave = Math.floor(f / 12) % 2;
+  R(178, 46, 7, 7, '#e0332c'); R(185, 47 - wave, 6, 7, '#e0332c'); R(179, 47, 2, 2, '#ffd94d');
+
+  // Avenue leading up to the hall
+  R(166, 140, 22, 2, c.path); R(158, 142, 38, 2, c.path); R(148, 144, 58, 4, c.path);
+
+  // Campus gate
+  R(238, 116, 6, 28, c.ivory); R(286, 116, 6, 28, c.ivory); R(242, 116, 2, 28, c.shade); R(290, 116, 2, 28, c.shade);
+  R(234, 104, 62, 12, c.ivory); R(232, 101, 66, 3, c.roof); R(234, 115, 62, 1, c.shade);
+  R(244, 116, 7, 3, c.ivory); R(279, 116, 7, 3, c.ivory); R(244, 119, 3, 3, c.ivory); R(283, 119, 3, 3, c.ivory);
+  T('中国科大', 265, 110.5, 9, c.ink);
+
+  const sway = i => Math.round(Math.sin(f / 44 + i) * 1.2);
+  drawCherry(141, 143, 0.5, 0, c); drawCherry(216, 143, 0.5, 0, c);
+  drawCherry(108, 145, 0.75, sway(1), c);
+  drawCherry(64, 148, 1.15, sway(2), c);
+  drawCherry(308, 148, 1.05, sway(3), c);
+  for (let i = 0; i < 40; i++) R(wx + rnd(i + 300) * ww, 141 + rnd(i + 340) * 6, 2, 1, i % 3 ? c.pale : c.mid);
+
+  // Blossoming twigs over the top of the frame
+  R(wx, 31, 66, 2, c.trunk); R(70, 33, 40, 2, c.trunk); R(262, 32, 62, 2, c.trunk);
+  [[46, 34, 22], [62, 31, 18], [80, 37, 20], [97, 33, 16], [110, 37, 12], [264, 35, 14], [280, 32, 18], [298, 37, 22], [314, 33, 18]].forEach(([x, y, w], i) => {
+    puffBlob(x + sway(i), y, w, w * 0.6, i % 2 ? c.mid : c.deep); puffBlob(x + sway(i) - 2, y - 2, w * 0.6, w * 0.4, c.pale);
+  });
+
+  // Drifting petals
+  for (let i = 0; i < 30; i++) {
+    const v = 0.22 + rnd(i + 21) * 0.3;
+    const x = wx + (rnd(i) * ww + f * v * 1.1 + Math.sin(f / 26 + i) * 7 + ww) % ww, y = 28 + (rnd(i + 80) * 120 + f * v) % 120;
+    const flat = Math.floor(f / 11 + i) % 2;
+    R(x, y, flat ? 3 : 2, flat ? 2 : 3, i % 3 ? c.pale : c.mid);
+  }
+}
+function drawWindow(phase, f) {
+  const wx = 30, wy = 28, ww = 294, wh = 120, night = phase === 'night';
+  R(wx - 6, wy - 6, ww + 12, wh + 12, '#e2cfa8');
+  g.save();
+  g.beginPath();
+  g.rect(Math.round(wx * S), Math.round(wy * S), Math.round(ww * S), Math.round(wh * S));
+  g.clip();
+  SKY[phase].forEach((c, i) => R(wx, wy + i * 15, ww, 15, c));
+
+  if (night) {
+    for (let i = 0; i < 34; i++) {
+      const tw = (Math.floor(f / 14) + i * 5) % 11;
+      const s = i % 6 === 0 ? 2 : 1;
+      R(wx + rnd(i) * ww, wy + rnd(i + 60) * 74, s, s, tw === 0 ? '#6a78ad' : '#f4f1d8');
+    }
+    R(276, 38, 14, 18, '#fbf4cf'); R(274, 40, 18, 14, '#fbf4cf'); R(272, 38, 12, 13, SKY.night[1]);
+    const shot = f % 420;
+    if (shot < 16) for (let k = 0; k < 5; k++) R(70 + shot * 6 - k * 5, 36 + shot * 2 - k * 1.7, 4, 1, `rgba(255,255,255,${0.9 - k * 0.17})`);
+  } else {
+    const sy = phase === 'day' ? 40 : 98;
+    const halo = phase === 'day' ? 'rgba(255,245,190,.28)' : 'rgba(255,225,140,.3)';
+    R(244, sy - 6, 32, 32, halo); R(240, sy - 2, 40, 24, halo);
+    R(252, sy, 16, 20, '#fff3b0'); R(250, sy + 2, 20, 16, '#fff3b0');
+  }
+
+  const cloud = { day: '#ffffff', sunset: '#ffc9b8', night: '#3c4c80' }[phase];
+  const under = { day: '#d8ebf7', sunset: '#d98c9c', night: '#2e3c6b' }[phase];
+  for (let i = 0; i < 5; i++) {
+    const span = ww + 90;
+    const x = wx - 70 + (i * 83 + f * (0.09 + i * 0.022)) % span, y = 38 + (i * 17) % 42;
+    R(x + 10, y - 5, 18, 6, cloud); R(x + 24, y - 9, 18, 10, cloud);
+    R(x, y, 54, 7, cloud); R(x + 5, y + 7, 44, 3, under);
+  }
+  SCENES[scene].paint(phase, f, wx, ww);
+  g.restore();
+
+  // Mullions, curtains, sill
+  R(126, wy, 4, wh, '#e2cfa8'); R(224, wy, 4, wh, '#e2cfa8');
+  R(129, wy, 1, wh, '#b89f73'); R(227, wy, 1, wh, '#b89f73');
+  for (const x of [24, 312]) {
+    R(x, 20, 18, 134, '#8c2f3c');
+    R(x + 4, 20, 2, 134, '#ad4654'); R(x + 11, 20, 2, 134, '#6d222d');
+    R(x, 118, 18, 4, '#e3b872');
+  }
+  R(18, 14, 318, 5, '#7b4f2d');
+  R(16, 153, 322, 7, '#f1e2c0'); R(16, 160, 322, 2, '#a98f64');
+  R(262, 143, 14, 10, '#c4623f'); R(265, 130, 8, 13, '#3f9c5a'); R(261, 134, 4, 5, '#3f9c5a'); R(273, 132, 4, 5, '#3f9c5a'); R(268, 128, 3, 2, '#ff8fb1');
+  const sign = SCENES[scene].sign(sceneClock), sw = Math.round(textW(sign, 9)) + 18;
+  R(177 - sw / 2, 172, sw, 17, '#0d1226');
+  T(sign, 177, 181, 9, '#ffd166');
+}
+// Window light falling across the floor
+function drawSunbeams(phase) {
+  const c = { day: 'rgba(255,241,196,.13)', sunset: 'rgba(255,164,96,.14)', night: 'rgba(120,150,255,.05)' }[phase];
+  for (const x of [46, 136, 234]) for (let i = 0; i < 13; i++) R(x + i * 7, 214 + i * 9, 80, 9, c);
+}
+
+// ==================== LIVE WALL PROPS ====================
+// A work packet hops along the whiteboard diagram; the node holding it lights up.
+function drawWorkflowFx(f) {
+  const HOP = 48, i = Math.floor(f / HOP) % FLOW.length, u = (f % HOP) / HOP, n = FLOW[i];
+  if (u < 0.6) {
+    R(n.x - 21, 54, 42, 2, '#ffb700'); R(n.x - 21, 91, 42, 2, '#ffb700');
+    R(n.x - 21, 54, 2, 39, '#ffb700'); R(n.x + 19, 54, 2, 39, '#ffb700');
+  } else if (i < FLOW.length - 1) {
+    const x = n.x + 19 + (u - 0.6) / 0.4 * 8;
+    R(x, 71, 6, 6, '#8a6d1f'); R(x + 1, 72, 4, 4, '#ffd94d');
+  }
+  for (let k = 0; k < 3; k++) {
+    const on = Math.floor(f / 9 + k * 1.7) % 3;
+    R(642, 65 + k * 8, 3, 2, on ? '#38bdf8' : '#1f4f73'); R(646, 65 + k * 8, 3, 2, on === 1 ? '#ffd166' : '#34d399');
+  }
+}
+function drawTrophyGlint(f) {
+  const t = f % 130;
+  if (t > 20) return;
+  const r = t < 5 || t > 15 ? 2 : 4;
+  R(385 - r, 36, r * 2 + 2, 2, '#ffffff'); R(385, 36 - r, 2, r * 2 + 2, '#ffffff');
+}
+const NOTE = {
+  run: ['#8fd0ff', '#1d6fc0', '▶'], go: ['#9df0b9', '#138a4b', 'GO'], fix: ['#ff9f9a', '#c22f2f', '!'],
+  done: ['#ffe58a', '#a37a10', '✓'], err: ['#ffbd80', '#b4540f', '✕'],
+};
+function drawBulletin(runs, f) {
+  R(706, 25, 104, 15, '#fff6dd');
+  T(`工单公告栏 ${runs.length}`, 758, 33, 10, '#5b3517');
+  if (!runs.length) { T('暂无工单', 758, 82, 11, '#6b4426'); return; }
+  runs.slice(0, 15).forEach((r, i) => {
+    const kind = runKind(r), [paper, ink, mark] = NOTE[kind];
+    const wob = kind === 'run' && Math.floor(f / 10) % 2 ? 1 : 0;
+    const x = 698 + (i % 5) * 24.5 + Math.floor(rnd(i) * 3), y = 45 + Math.floor(i / 5) * 27 + Math.floor(rnd(i + 9) * 3) - wob;
+    R(x + 2, y + 2, 20, 21, 'rgba(70,35,10,.4)');
+    R(x, y, 20, 21, paper);
+    R(x + 3, y + 15, 14, 1, ink); R(x + 3, y + 18, 9, 1, ink);
+    T(mark, x + 10, y + 9, 9, ink);
+    R(x + 8, y - 2, 4, 4, ink); R(x + 8, y - 2, 2, 2, '#ffffff');
+  });
+}
+let brewUntil = 0, cups = 0;
+function drawCoffeeSteam(f, busy) {
+  const n = busy ? 9 : 4;
+  for (let i = 0; i < n; i++) {
+    const t = ((f + i * 60 / n) % 60) / 60;
+    R(716 + Math.sin(t * 6 + i) * 4 + (i % 3) * 2, 138 - t * 28, 3, 4, `rgba(255,255,255,${(0.6 * (1 - t)).toFixed(2)})`);
+  }
+  if (busy) R(719, 163, 2, 6, '#5b2f14');
+  R(707, 152, 4, 4, busy && f % 10 < 5 ? '#ffd166' : '#6ee7b7');
+}
+function drawFan(x, y, spin) {
+  R(x, y, 15, 15, '#070b16');
+  if (spin) { R(x + 2, y + 2, 4, 4, '#53628f'); R(x + 9, y + 9, 4, 4, '#53628f'); }
+  else { R(x + 9, y + 2, 4, 4, '#53628f'); R(x + 2, y + 9, 4, 4, '#53628f'); }
+  R(x + 6, y + 6, 3, 3, '#8b99c4');
+}
+// Lively LEDs while jobs run, one slow blink while they only queue, slate when empty.
+function drawServers(kinds, f) {
+  RACKS.forEach(({ kind, x }, r) => {
+    const jobs = kinds[kind], led = RACK_LED[kind], running = jobs.some(j => j.state === 'RUNNING');
+    T(`${kind.toUpperCase()} · ${jobs.length}`, x + 49, 24, 13, jobs.length ? led.text : '#7786ad');
+    for (let u = 0; u < 7; u++) {
+      const y = 58 + u * 27, id = r * 7 + u;
+      const beat = Math.floor(f / 5 + rnd(id) * 20), spin = running && Math.floor(f / 3 + id) % 2;
+      for (let k = 0; k < (kind === 'gpu' ? 3 : 1); k++) drawFan(x + 11 + k * 20, y + 4, spin);
+      for (let l = 0; l < 3; l++) {
+        let c = '#2f3b5a';
+        if (running) c = rnd(beat * 3 + l + id) > 0.42 ? led.on[l] : led.off;
+        else if (jobs.length) c = l === 0 && Math.floor(f / 16) % 2 ? led.on[0] : led.off;
+        R(x + 76 + (l % 2) * 7, y + 5 + Math.floor(l / 2) * 8, 5, 5, c);
+      }
+    }
+    if (running) for (let i = 0; i < 3; i++) R(x - 9 + (f * 1.2 + i * 38) % 109, 40, 7, 3, led.on[i]);
+  });
+
+  // Glass partition
+  R(846, 8, 274, 254, 'rgba(150,205,255,.06)');
+  for (let i = 0; i < 30; i++) {
+    R(890 - i * 1.4, 10 + i * 8.4, 12, 9, 'rgba(255,255,255,.05)');
+    R(1090 - i * 1.4, 10 + i * 8.4, 22, 9, 'rgba(255,255,255,.045)');
+  }
+  R(838, 0, 9, 330, '#98a6c4'); R(838, 0, 2, 330, '#d3dcec');
+  R(846, 0, 274, 6, '#98a6c4'); R(846, 258, 274, 4, '#98a6c4');
+  R(980, 6, 5, 252, '#98a6c4'); R(980, 6, 1, 252, '#d3dcec');
+  R(988, 134, 3, 22, '#d3dcec');
+}
+function drawNeonSign(f) {
+  const on = f % 230 > 5 && f % 230 !== 11;
+  const c = on ? '#ff8ec7' : '#7c4767';
+  R(886, 273, 194, 2, c); R(886, 301, 194, 2, c); R(886, 273, 2, 30, c); R(1078, 273, 2, 30, c);
+  if (on) { R(878, 266, 210, 44, 'rgba(255,120,190,.09)'); R(870, 260, 226, 56, 'rgba(255,120,190,.05)'); }
+  T('没额度就来睡觉', 975, 289, 17, on ? '#ffd3ea' : '#99708a');
+  T('z', 1058, 292, 10, on ? '#8fd0ff' : '#4d6a86'); T('Z', 1067, 285, 13, on ? '#8fd0ff' : '#4d6a86');
+}
+
+// ==================== DESKS & CHARACTERS ====================
+function drawScreen(key, x, y, w, h, on, asleep, f) {
+  R(x, y, w, h, on ? LOOK[key].screen : '#101626');
+  if (asleep) {
+    if (Math.floor(f / 30) % 2) T('z', x + w / 2, y + h / 2, 11, '#4b5880');
+    return;
+  }
+  if (!on) {                       // screensaver
+    const span = w - 12, vs = h - 9;
+    const bx = Math.abs((f * 0.4) % (2 * span) - span), by = Math.abs((f * 0.23) % (2 * vs) - vs);
+    R(x + bx, y + by, 12, 9, `rgba(${LOOK[key].rgb},.75)`);
+    return;
+  }
+  if (key === 'antigravity') {     // task graph
+    const nodes = [[9, 17], [28, 7], [28, 27], [48, 17]];
+    [[0, 1], [0, 2], [1, 3], [2, 3]].forEach(([a, b], i) => {
+      const [ax, ay] = nodes[a], [bx, by] = nodes[b];
+      for (let k = 1; k < 8; k++) R(x + ax + (bx - ax) * k / 8, y + ay + (by - ay) * k / 8, 2, 1, '#6d5fc0');
+      const t = ((f + i * 14) % 50) / 50;
+      R(x + ax + (bx - ax) * t - 1, y + ay + (by - ay) * t - 1, 3, 3, '#ffe58a');
+    });
+    nodes.forEach(([nx, ny], i) => R(x + nx - 4, y + ny - 3, 8, 7, ['#c4b0fb', '#ffc46b', '#6ee7b7', '#8fd0ff'][i]));
+    return;
+  }
+  const line = Math.floor(f / 7), off = Math.floor((f % 7) * 5 / 7);
+  for (let i = 0; i < 8; i++) {
+    const ly = y + 1 + i * 5 - off, id = line + i;
+    if (ly < y + 1 || ly > y + h - 4) continue;
+    const len = 10 + rnd(id) * 26;
+    if (key === 'claude') {
+      const indent = Math.floor(rnd(id + 40) * 4) * 4;
+      R(x + 4 + indent, ly, len * 0.4, 3, ['#ff9f7a', '#8fd0ff', '#d6b4ff'][Math.floor(rnd(id + 7) * 3)]);
+      R(x + 6 + indent + len * 0.4, ly, len * 0.6, 3, rnd(id + 3) > 0.5 ? '#f4e6cf' : '#ffd166');
+    } else {
+      const v = rnd(id + 5);
+      const c = v > 0.66 ? '#4ade80' : (v > 0.36 ? '#f87171' : '#7f9c92');
+      R(x + 2, ly, 3, 3, c);
+      R(x + 8, ly, len + 8, 3, c);
+    }
+  }
+}
+
+function drawSeated(d, state, f) {
+  const cx = seatX(d), left = cx - 24, top = DY - 50;
+  const bob = Math.floor(f / (state === 'working' ? 7 : 26)) % 2;
+  R(cx - 27, DY - 34, 54, 40, '#2b334e'); R(cx - 24, DY - 37, 48, 4, '#2b334e'); R(cx - 23, DY - 31, 46, 34, '#3c4769');
+  drawTorso(d.key, left, top + 36, 3);
+  drawHead(d.key, left, top + bob, 3, { blink: blinking(d.key, f), dir: state === 'working' && f % 160 > 118 ? -1 : 0 });
+}
+
+function drawDesk(d, a, seated, doubleDuty, f) {
+  const x = d.x, cx = seatX(d), look = LOOK[d.key], working = a.state === 'working';
+  R(x + 2, DY + 56, DESK_W - 4, 8, 'rgba(50,25,10,.32)');
+  R(x + 6, DY + 14, 10, 46, '#5a3820'); R(x + DESK_W - 16, DY + 14, 10, 46, '#5a3820');
+  R(x + 10, DY + 14, DESK_W - 20, 38, '#7f5030');
+  R(x + 10, DY + 14, DESK_W - 20, 3, '#5a3820');
+  R(x, DY, DESK_W, 14, '#c08a55'); R(x, DY, DESK_W, 3, '#dba970'); R(x, DY + 12, DESK_W, 3, '#8a5a36');
+
+  // Monitor
+  R(x + 36, DY - 5, 12, 8, '#59658a'); R(x + 28, DY + 2, 28, 3, '#59658a');
+  R(x + 8, DY - 49, 66, 45, '#1c2338'); R(x + 8, DY - 49, 66, 2, '#4a5781');
+  drawScreen(d.key, x + 12, DY - 45, 58, 36, working, isAsleep(a), f);
+  if (working) R(x + 4, DY - 53, 74, 53, `rgba(${look.rgb},.08)`);
+
+  // Desk props
+  if (d.key === 'antigravity') {
+    R(x + 158, DY - 5, 12, 5, '#5b4a8f'); R(x + 160, DY - 19 - Math.round(Math.sin(f / 18) * 2), 8, 8, '#8be9ff');
+    R(x + 158, DY - 11, 12, 4, 'rgba(139,233,255,.35)');
+  } else if (d.key === 'claude') {
+    for (let i = 0; i < 4; i++) R(x + 156 + (i % 2), DY - 4 - i * 4, 16, 3, ['#ff9f7a', '#8fd0ff', '#9df0b9', '#ffe58a'][i]);
+  } else {
+    R(x + 162, DY - 12, 3, 12, '#3c4660'); R(x + 157, DY - 22, 13, 12, '#3c4660'); R(x + 159, DY - 20, 9, 8, '#bfeaff');
+  }
+
+  // Keyboard, hands, mug
+  R(cx - 21, DY + 3, 42, 7, '#39435f');
+  for (let k = 0; k < 9; k++) R(cx - 19 + k * 4.4, DY + 4, 3, 2, '#a3afd0');
+  R(cx - 14, DY + 7, 28, 2, '#a3afd0');
+  const pal = look.pal;
+  let mx = cx + 26, my = DY - 6;
+  if (seated && working) {
+    const hit = Math.floor(f / 3) % 2;
+    R(cx - 21, DY - 10 + hit * 2, 9, 11, pal.d); R(cx + 12, DY - 8 - hit * 2, 9, 11, pal.d);
+    R(cx - 17, DY + hit * 2, 7, 5, pal.S); R(cx + 10, DY + 2 - hit * 2, 7, 5, pal.S);
+    const key = Math.floor(rnd(Math.floor(f / 3)) * 9);
+    R(cx - 19 + key * 4.4, DY + 4, 3, 2, '#ffffff');
+  } else if (seated) {
+    const p = (f + d.x) % 250;
+    const lift = p < 150 ? 0 : p < 165 ? (p - 150) / 15 : p < 210 ? 1 : p < 225 ? 1 - (p - 210) / 15 : 0;
+    mx += (cx - 5 - mx) * lift;
+    my += (DY - 24 - my) * lift;
+    R(cx - 20, DY - 7, 10, 8, pal.d); R(cx - 17, DY, 8, 4, pal.S);
+    if (lift > 0) { R(mx + 9, my + 5, 9, 12, pal.d); R(mx + 7, my + 3, 5, 6, pal.S); }
+    else { R(cx + 11, DY - 7, 10, 8, pal.d); R(cx + 9, DY, 8, 4, pal.S); }
+  }
+  R(mx, my, 10, 10, '#ffffff'); R(mx + 10, my + 2, 3, 5, '#d5ddea'); R(mx, my + 5, 10, 2, `rgb(${look.rgb})`);
+  if (!isAsleep(a)) for (let i = 0; i < 3; i++) {
+    const t = ((f + i * 20) % 60) / 60;
+    R(mx + 3 + Math.sin(t * 5 + i) * 2, my - 3 - t * 13, 2, 3, `rgba(255,255,255,${(0.55 * (1 - t)).toFixed(2)})`);
+  }
+
+  // Nameplate
+  R(x + 16, DY + 19, DESK_W - 32, 17, '#1b2036'); R(x + 16, DY + 19, 4, 17, `rgb(${look.rgb})`);
+  T(look.name, x + DESK_W / 2 + 2, DY + 28, 10.5, '#ffffff');
+  if (doubleDuty) {
+    R(x + 58, DY + 38, 62, 13, '#ffd166');
+    T('双岗 ×2', x + 89, DY + 45, 9.5, '#3b2a06');
+  }
+}
+
+const GLYPHS = ['{ }', '</>', '01', 'fn', '∇', ';', '+', '=>'];
+function drawCodeParticles(d, f) {
+  const cx = seatX(d), rgb = LOOK[d.key].rgb;
+  for (let i = 0; i < 8; i++) {
+    const q = f + i * 11, t = (q % 88) / 88, seed = Math.floor(q / 88) * 8 + i;
+    const x = d.x + 14 + rnd(seed) * 150, y = DY - 34 - t * 62, alpha = (0.95 * (1 - t)).toFixed(2);
+    if (i % 2) T(GLYPHS[Math.floor(rnd(seed + 5) * GLYPHS.length)], x, y, 10, `rgba(${rgb},${alpha})`);
+    else { R(x, y, 3, 3, `rgba(${rgb},${alpha})`); R(x + 1, y - 2, 1, 7, `rgba(255,255,255,${alpha})`); }
+  }
+  if (f % 6 < 3) R(cx + 18, DY - 2, 2, 2, '#ffe58a');
+}
+
+function drawWalker(key, p, f) {
+  const x = Math.round(p.x) - 24, step = p.still ? 0 : Math.floor(f / 5) % 4, y = Math.round(p.y) - 66 + (step % 2 ? -1 : 0);
+  R(x + 8, p.y - 3, 32, 5, 'rgba(40,20,10,.35)');
+  spr(LEGS[step], x, y + 54, 3, LOOK[key].pal);
+  drawTorso(key, x, y + 36, 3, p.back);
+  drawHead(key, x, y, 3, { dir: p.dir, back: p.back, blink: blinking(key, f) });
+  if (p.mug && !p.back) {
+    const mx = x + 19 + (p.dir || 0) * 11, my = y + 44;
+    R(mx, my, 9, 9, '#ffffff'); R(mx + 9, my + 2, 3, 4, '#d5ddea'); R(mx, my + 5, 9, 2, `rgb(${LOOK[key].rgb})`);
+    R(mx - 3, my + 4, 4, 5, LOOK[key].pal.S);
+  }
+  if (p.carry) {
+    const glow = 0.16 + 0.08 * Math.sin(f / 5), px = x + 17 + p.dir * 9, py = y + 43;
+    R(px - 7, py - 7, 28, 27, `rgba(255,236,140,${glow.toFixed(2)})`);
+    R(px - 3, py - 3, 20, 19, `rgba(255,236,140,${(glow + 0.1).toFixed(2)})`);
+    R(px, py, 14, 13, '#fffbe6'); R(px + 3, py + 3, 8, 1, '#8a7a4a'); R(px + 3, py + 6, 8, 1, '#8a7a4a'); R(px + 3, py + 9, 5, 1, '#e5484d');
+    R(px - 4, py + 5, 5, 6, LOOK[key].pal.S); R(px + 13, py + 5, 5, 6, LOOK[key].pal.S);
+  }
+}
+// Working agents leave the desk now and then to hand over a paper packet.
+// `t` counts from the moment work started, so everyone begins at the desk typing.
+function courierPose(key, t) {
+  let targets = [];
+  if (key === 'antigravity') targets = ['claude', 'codex'].filter(k => !isAsleep(agentOf(viewData, k)));
+  else if (key === 'claude' && agentOf(viewData, 'codex').state === 'working') targets = ['codex'];
+  if (!targets.length) return null;
+  const CYCLE = 24, SIT = 10, HAND = 1.8, SPEED = 95;
+  const tt = t + (key === 'claude' ? -5 : 4);      // stagger the two couriers
+  const q = tt % CYCLE - SIT;
+  if (q < 0) return null;
+  const me = DESKS.find(d => d.key === key);
+  const goal = DESKS.find(d => d.key === targets[Math.floor(tt / CYCLE) % targets.length]);
+  const gap = me.x + DESK_W + 35;
+  const path = [[seatX(me), DY + 2], [gap, DY + 2], [gap, 476], [goal.x + (key === 'claude' ? 62 : 24), 476]];
+  const dur = pathLen(path) / SPEED;
+  if (q < dur) return { ...along(path, q * SPEED), carry: true };
+  const drop = path[path.length - 1];
+  if (q < dur + HAND) return { x: drop[0], y: drop[1], dir: 0, still: true, handing: (q - dur) / HAND, goal };
+  if (q < 2 * dur + HAND) return along(path.slice().reverse(), (q - dur - HAND) * SPEED);
+  return null;
+}
+function drawHandover(p, f) {
+  const u = Math.min(1, p.handing * 1.5);
+  const x = p.x + (seatX(p.goal) - p.x) * u, y = 430 + (DY - 430) * u - Math.sin(u * Math.PI) * 26;
+  if (u < 1) {
+    R(x - 11, y - 11, 24, 23, 'rgba(255,236,140,.3)');
+    R(x - 6, y - 6, 13, 12, '#fffbe6'); R(x - 3, y - 3, 7, 1, '#8a7a4a'); R(x - 3, y, 7, 1, '#8a7a4a');
+  } else {
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, r = 8 + (f % 12) * 2;
+      R(x + Math.cos(a) * r, y - 6 + Math.sin(a) * r, 3, 3, i % 2 ? '#ffe58a' : '#ffffff');
+    }
+  }
+}
+
+// ==================== IDLE LIFE ====================
+// Idle agents stroll between their desk and a few spots. Every place lists its own
+// clear route to a lane: `back` (behind the desks) and/or `front` (the runner rug).
+const LANE = { back: 272, front: 476 };
+const CROSSINGS = [255, 501];          // gaps between desks that join both lanes
+const upToBack = (x, y) => [[x, y], [x, LANE.back]];
+const HOME = {};
+DESKS.forEach(d => {
+  const seat = [seatX(d), DY + 2], side = seatX(d) + 44, gap = d.x + DESK_W + 35;
+  HOME[d.key] = {
+    back: [seat, [side, DY + 2], [side, LANE.back]],
+    front: [seat, [gap, DY + 2], [gap, LANE.front]],
+  };
+});
+const SPOTS = [
+  ...[44, 94].map(x => ({ act: 'window', faceBack: true, back: upToBack(x, 238) })),
+  ...[720, 768, 814].map((x, i) => ({ act: 'coffee', faceBack: true, lift: 36, brew: i === 0, back: upToBack(x, 240) })),
+  ...[500, 556, 612].map(x => ({ act: 'board', faceBack: true, say: ['🧠 琢磨流程', '🌊 推敲三维浊积水道'], back: upToBack(x, 250) })),
+  { act: 'board', faceBack: true, say: ['📋 看看工单'], back: upToBack(668, 246) },
+  { act: 'cat', dir: 1, back: [[752, 346], [718, 346], [718, LANE.back]] },
+  { act: 'cat', dir: -1, front: [[158, 526], [158, LANE.front]] },
+  { act: 'recline', back: upToBack(222, 258) },          // single spot, so one lounger at a time
+  { act: 'dog', dir: -1, place: 'rugLeft', front: [[376, 512], [376, LANE.front]] },
+  { act: 'dog', dir: -1, place: 'rugRight', front: [[656, 512], [656, LANE.front]] },
+  { act: 'care', dir: 1, front: [[798, 484], [798, LANE.front]] },
+];
+const ACT_SAY = {
+  coffee: ['☕ 续杯美式', '🍵 摸鱼喝茶'],
+  cat: ['🐱 撸一下猫'],
+  dog: ['🐶 摸摸小狗'],
+  care: ['嘘，别吵醒它💤', '帮它盖好被子'],
+};
+const RECLINE_SAY = {
+  day: ['😎 躺椅晒晒太阳', '🧋 没事干摸会儿鱼', '🌊 构思三维浊积水道'],
+  night: ['🌙 躺椅上数星星', '🧋 没事干摸会儿鱼', '🌊 构思三维浊积水道'],
+};
+// Seconds spent at a spot: [minimum, random extra].
+const STAY = { cat: [5, 1.5], dog: [5, 1.5], care: [3, 1.2], recline: [13, 8] };
+const STROLL = 70;                     // logical px per second
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const LIFE = {};
+DESKS.forEach(d => { LIFE[d.key] = { state: null, since: 0, mode: 'desk', until: 0, at: HOME[d.key], spot: null, lastAct: '', mug: false, pose: null }; });
+let puffs = [];
+
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function routeTo(a, b) {
+  for (const lane of ['back', 'front']) {
+    if (a[lane] && b[lane]) return [...a[lane], ...b[lane].slice().reverse()];
+  }
+  const out = a.back || a.front, into = (b.back || b.front).slice().reverse();
+  const [ax, ay] = out[out.length - 1], [bx, by] = into[0];
+  const detour = c => Math.abs(ax - c) + Math.abs(bx - c);
+  const c = CROSSINGS.reduce((m, n) => (detour(n) < detour(m) ? n : m));
+  return [...out, [c, ay], [c, by], ...into];
+}
+function spotXY(s) { return (s.back || s.front)[0]; }
+function chooseSpot(L, now) {
+  const taken = Object.values(LIFE).map(o => o.spot);
+  const acts = ['window', 'coffee', 'board', 'cat', 'recline', 'dog', 'care'].filter(a => a !== L.lastAct);
+  while (acts.length) {
+    const act = acts.splice(Math.floor(Math.random() * acts.length), 1)[0];
+    const free = SPOTS.filter(s => s.act === act && !taken.includes(s) && spotOpen(L, s, now));
+    if (free.length) return pick(free);
+  }
+  return null;
+}
+function anyoneAsleep() { return DESKS.some(d => isAsleep(agentOf(viewData, d.key))); }
+function spotOpen(L, s, now) {
+  if (s.act === 'cat') return catWaits(L, s, now);
+  if (s.act === 'dog') return DOG.mode !== 'walk' && DOG.place === s.place;
+  return s.act !== 'care' || anyoneAsleep();
+}
+// The cat keeps its own timetable: only go if it will still be sitting there.
+function catWaits(L, s, now) {
+  const eta = now + pathLen(routeTo(L.at, s)) / STROLL;
+  return [eta, eta + 7].every(t => {
+    const c = catPose(t);
+    return c.pose !== 'walk' && Math.abs(c.x - spotXY(s)[0]) < 70;
+  });
+}
+function sitDown(L, key, until) {
+  Object.assign(L, { mode: 'desk', until, at: HOME[key], spot: null, mug: false });
+}
+function walkTo(L, place, spot, now) {
+  L.path = routeTo(L.at, place);
+  Object.assign(L, { mode: 'walk', start: now, length: pathLen(L.path), at: place, spot });
+  // The dog waits for whoever is coming to pet it.
+  if (spot && spot.act === 'dog') DOG.until = Math.max(DOG.until, now + L.length / STROLL + 8);
+}
+function arrive(L, now) {
+  const act = L.spot.act, [min, extra] = STAY[act] || [5, 4];
+  L.mode = 'stay';
+  L.arrived = now;
+  L.until = now + min + Math.random() * extra;
+  L.line = Math.floor(Math.random() * 60);
+  L.lastAct = act;
+  if (act === 'dog' && DOG.place === L.spot.place && DOG.mode === 'nap') DOG.mode = 'sit';
+  // A chat ends when the encounter says so, or at once if it was called off meanwhile.
+  if (act === 'chat') L.until = meet && meet.sides.includes(L.spot) ? Infinity : now;
+}
+// Resolved every frame, so window small talk follows a scenery switch immediately.
+function sayOf(L, now) {
+  const s = L.spot;
+  if (s.act === 'chat') return chatLine(s, now);
+  if (s.act === 'care' && !anyoneAsleep()) return '';
+  if (s.act === 'recline') {
+    const list = RECLINE_SAY[skyPhase() === 'night' ? 'night' : 'day'];
+    return list[(L.line + Math.floor((now - L.arrived) / 5)) % list.length];
+  }
+  const list = s.say || (s.act === 'window' ? SCENES[scene].say[skyPhase()] : ACT_SAY[s.act]);
+  return list[L.line % list.length];
+}
+
+// ---------- Two-character encounters ----------
+// `who` lists the speakers in order (null = any two); `at` pins the chat to one place.
+const CHATS = [
+  { who: ['antigravity', 'claude'], lines: ['三维浊积水道网格咋样？', '准备调多尺度特征！'] },
+  { who: ['claude', 'codex'], lines: ['待会儿轻点挑刺啊', '那你别写漏 NaN 😏'] },
+  { who: ['antigravity', 'codex'], lines: ['Credits 还撑得住吗？', '省着花呢，等周日重置！'] },
+  { who: null, at: 'coffee', lines: ['来杯美式？', '☕ 干杯，继续建模！'] },
+];
+const CHAT_PLACES = {                   // left x, y and lane; the pair stands 56 px apart
+  coffee: [648, 268, 'back'], board: [528, 268, 'back'], aisle: [440, 480, 'front'],
+};
+const BEATS = [[0.5, 3.1], [3.5, 6.3]], CHAT_END = 6.8;
+let meet = null;                        // { who, sides, lines, born, t0 }
+let meetAt = 9;
+
+function chatLine(side, now) {
+  if (!meet || !meet.t0) return '';
+  const i = meet.sides.indexOf(side), t = now - meet.t0;
+  return i >= 0 && t >= BEATS[i][0] && t < BEATS[i][1] ? meet.lines[i] : '';
+}
+function updateMeet(now) {
+  if (meet) {
+    const lives = meet.who.map(k => LIFE[k]);
+    const here = lives.map((L, i) => L.spot === meet.sides[i]);
+    const over = meet.t0 ? now - meet.t0 > CHAT_END : now - meet.born > 45;
+    if (over || here.includes(false)) {         // finished, or one of them got work / fell asleep
+      lives.forEach((L, i) => { if (here[i] && L.mode === 'stay') L.until = now; });
+      meet = null;
+      meetAt = now + 15 + Math.random() * 15;
+    } else if (!meet.t0 && lives.every(L => L.mode === 'stay')) {
+      meet.t0 = now;
+      if (meet.at === 'coffee') lives.forEach(L => { L.mug = true; });
+    }
+    return;
+  }
+  if (now < meetAt || !viewData || calm.matches) return;
+  const free = Object.keys(LIFE).filter(k => {
+    const L = LIFE[k], a = agentOf(viewData, k);
+    return L.state === 'idle' && a.state !== 'working' && !isAsleep(a) && (L.mode === 'desk' || (L.mode === 'stay' && L.until - now < 2));
+  });
+  if (free.length < 2) return;
+  const chat = pick(CHATS.filter(c => !c.who || c.who.every(k => free.includes(k))));
+  const who = chat.who || free.sort(() => Math.random() - 0.5).slice(0, 2);
+  const at = chat.at || pick(Object.keys(CHAT_PLACES)), [x, y, lane] = CHAT_PLACES[at];
+  // Whoever comes from the left stays on the left, so they never walk through each other.
+  const fromX = k => (LIFE[k].pose ? LIFE[k].pose.x : HOME[k].back[0][0]);
+  const firstLeft = fromX(who[0]) <= fromX(who[1]);
+  const sides = who.map((k, i) => {
+    const left = (i === 0) === firstLeft, sx = left ? x : x + 56;
+    return { act: 'chat', dir: left ? 1 : -1, [lane]: [[sx, y], [sx, LANE[lane]]] };
+  });
+  meet = { who, sides, at, lines: chat.lines, born: now, t0: 0 };
+  who.forEach((k, i) => walkTo(LIFE[k], sides[i], sides[i], now));
+}
+// Returns the live pose of an agent that is away from its desk, or null when seated/asleep.
+function lifePose(key, now) {
+  const a = agentOf(viewData, key), L = LIFE[key];
+  const state = a.state === 'working' ? 'working' : (isAsleep(a) ? 'asleep' : 'idle');
+  if (L.state !== state) {
+    // Work and sleep win at once: vanish in a puff wherever the stroll had got to.
+    if (L.pose && !calm.matches) puffs.push({ x: L.pose.x, y: L.pose.y, t: now });
+    L.state = state;
+    L.since = now;
+    sitDown(L, key, now + 2 + Math.random() * 6);
+  }
+  if (state === 'working') L.pose = courierPose(key, now - L.since);
+  else if (state === 'idle' && viewData && !calm.matches) L.pose = strollPose(key, L, now);
+  else { sitDown(L, key, now + 2); L.pose = null; }
+  return L.pose;
+}
+function strollPose(key, L, now) {
+  if (L.mode === 'walk' && (now - L.start) * STROLL >= L.length) {
+    if (!L.spot) sitDown(L, key, now + 8 + Math.random() * 9);
+    else arrive(L, now);
+  } else if (L.mode !== 'walk' && now >= L.until) {
+    if (L.mode === 'stay' && L.spot.act === 'coffee') L.mug = true;
+    const next = L.mode === 'desk' || Math.random() < 0.4 ? chooseSpot(L, now) : null;
+    if (next) walkTo(L, next, next, now);
+    else if (L.mode === 'stay') walkTo(L, HOME[key], null, now);
+    else L.until = now + 3;
+  }
+  if (L.mode === 'desk') return null;
+  if (L.mode === 'walk') return { ...along(L.path, (now - L.start) * STROLL), mug: L.mug };
+  const [x, y] = spotXY(L.spot);
+  return { x, y, dir: L.spot.dir || 0, back: !!L.spot.faceBack, still: true, mug: L.mug, say: sayOf(L, now), spot: L.spot };
+}
+function reclinedKey() {
+  return Object.keys(LIFE).find(k => LIFE[k].pose && LIFE[k].pose.spot && LIFE[k].pose.spot.act === 'recline') || '';
+}
+function drawPuffs(now) {
+  puffs = puffs.filter(p => now - p.t < 0.6);
+  for (const p of puffs) {
+    const u = (now - p.t) / 0.6;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, r = 8 + u * 24;
+      R(p.x + Math.cos(a) * r - 3, p.y - 32 + Math.sin(a) * r - 3, 7, 7, `rgba(255,255,255,${(0.8 * (1 - u)).toFixed(2)})`);
+    }
+  }
+}
+
+// ==================== SLEEP LOUNGE ====================
+const SX = 846, SW = 236;
+function drawSofa(sleepers, f) {
+  R(SX - 8, 482, SW + 16, 10, 'rgba(20,10,40,.4)');
+  R(SX + 4, 392, SW - 8, 6, '#a07ad8');
+  R(SX, 396, SW, 46, '#7d55b8');
+  R(SX + SW / 2 - 1, 400, 2, 38, '#5d3a92');
+  for (let i = 0; i < 4; i++) R(SX + 30 + i * 58, 412, 4, 4, '#5d3a92');
+  R(SX, 436, SW, 30, '#9468cf'); R(SX, 436, SW, 4, '#b18ae6');
+  R(SX + SW / 2 - 1, 440, 2, 26, '#6b46a3');
+  R(SX, 464, SW, 20, '#6b46a3'); R(SX, 464, SW, 2, '#533385');
+  R(SX + 8, 484, 10, 6, '#4b2f1c'); R(SX + SW - 18, 484, 10, 6, '#4b2f1c');
+  for (const ax of [SX - 12, SX + SW - 4]) {
+    R(ax + 2, 416, 12, 4, '#b18ae6'); R(ax, 419, 16, 65, '#8259bd'); R(ax + 13, 422, 3, 62, '#5d3a92');
+  }
+  if (sleepers.length < 2) {       // spare cushion and folded blanket
+    const c = SX + 182;
+    R(c, 412, 28, 26, '#ffd166'); R(c + 2, 410, 24, 30, '#ffd166'); R(c + 11, 419, 6, 12, '#e0962f'); R(c + 8, 422, 12, 6, '#e0962f');
+  }
+  if (!sleepers.length) {
+    R(SX + 22, 426, 66, 12, '#5fb7a8'); R(SX + 22, 430, 66, 2, '#d7f3ec'); R(SX + 20, 420, 62, 7, '#7fd0c2');
+    R(SX + 100, 418, 42, 20, '#ffffff'); R(SX + 100, 433, 42, 5, '#d5ddea');
+  }
+}
+function sleeperX(i, n) { return n === 1 ? SX + 30 : SX + 8 + i * ((SW - 16) / n); }
+function drawSleeper(d, i, n, f) {
+  const x = sleeperX(i, n), pal = LOOK[d.key].pal, b = Math.floor((f + i * 19) / 32) % 2;
+  const len = Math.max(26, Math.min(92, (SW - 16) / n - 46));
+  R(x + 2, 416, 46, 24, '#ffffff'); R(x, 419, 50, 18, '#ffffff'); R(x + 2, 435, 46, 4, '#cfd8e6');
+  drawHead(d.key, x, 402 + b, 3, { closed: true });
+  // Curled body under a patterned blanket
+  const bx = x + 38, top = 413 - b;
+  R(bx + 10, top, len - 18, 4, pal.c);
+  R(bx + 4, top + 3, len - 6, 7, pal.C);
+  R(bx, top + 8, len, 456 - top - 8, pal.C);
+  R(bx, top + 8, 5, 456 - top - 8, pal.c);
+  for (let k = 0; k * 16 + 12 < len - 6; k++) {
+    R(bx + 12 + k * 16, top + 13, 5, 5, pal.c); R(bx + 18 + k * 16 > bx + len - 6 ? bx + len - 9 : bx + 18 + k * 16, top + 26, 5, 5, pal.d);
+  }
+  R(bx, 453, len, 4, pal.d);
+  R(bx - 2, 434 - b, 9, 6, pal.S);
+  R(x + 4, 468, 92, 14, '#1b2036');
+  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${d.state === 'sleepy' ? '打瞌睡' : '补觉中'}`, x + 50, 475, 9.5, '#ffffff');
+}
+function fmtRemain(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return '即将';
+  const totalMin = Math.ceil(ms / 60000);
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  const m = totalMin % 60;
+  if (d > 0) return `${d}d${h}h`;
+  if (h > 0) return `${h}h${m}m`;
+  return `${m}m`;
+}
+function sleepRemain(key, q) {
+  const now = Date.now();
+  if (key === 'codex' && q && q.reset_cst) {
+    const m = String(q.reset_cst).match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?\s*([+-]\d{2}:\d{2})/);
+    if (m) {
+      const ts = Date.parse(`${m[1]}T${m[2]}:${m[3] || '00'}${m[4]}`);
+      if (Number.isFinite(ts)) return fmtRemain(ts - now);
+    }
+  }
+  if (key === 'claude') {
+    // Next Wednesday 02:00 UTC+8
+    const bjt = new Date(now + 8 * 3600 * 1000);
+    const dow = bjt.getUTCDay(); // 0=Sun..3=Wed
+    let deltaDays = (3 - dow + 7) % 7;
+    if (deltaDays === 0 && bjt.getUTCHours() >= 2) deltaDays = 7;
+    const targetBjt = Date.UTC(bjt.getUTCFullYear(), bjt.getUTCMonth(), bjt.getUTCDate() + deltaDays, 2, 0, 0);
+    const targetUtc = targetBjt - 8 * 3600 * 1000;
+    return fmtRemain(targetUtc - now);
+  }
+  return '';
+}
+function drawSleepFx(d, i, n, f) {
+  const x = sleeperX(i, n);
+  for (let k = 0; k < 3; k++) {
+    const t = ((f + k * 34 + i * 17) % 102) / 102;
+    T(k % 2 ? 'z' : 'Z', x + 4 - t * 12 + Math.sin(t * 7) * 3, 400 - t * 50, 10 + t * 7, `rgba(214,226,255,${(1 - t).toFixed(2)})`);
+  }
+  const q = agentOf(viewData, d.key).quota || {};
+  const rem = sleepRemain(d.key, q);
+  const dream = d.state === 'sleepy' && num(q.credits_balance) > 0
+    ? (rem ? `💭 剩${rem} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
+    : (rem ? `💭 剩${rem}重置` : '💭 等重置...');
+  const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2);
+  const l = cx - w / 2;
+  R(x + 36, 393, 4, 4, '#fff8ff'); R(x + 41, 383, 6, 6, '#fff8ff');
+  R(l + 4, y - 2, w - 8, h + 4, '#8d78c4'); R(l - 2, y + 4, w + 4, h - 8, '#8d78c4'); R(l + 1, y, w - 2, h, '#8d78c4');
+  R(l + 6, y, w - 12, h, '#fff8ff'); R(l, y + 6, w, h - 12, '#fff8ff'); R(l + 3, y + 2, w - 6, h - 4, '#fff8ff');
+  T(dream, cx, y + h / 2 + 1, 10.5, '#4b2f7a');
+}
+function drawLamp(f, dim) {
+  R(1090, 446, 26, 5, '#a8713f'); R(1092, 451, 4, 34, '#754b2d'); R(1110, 451, 4, 34, '#754b2d'); R(1094, 466, 18, 3, '#754b2d');
+  R(1101, 422, 4, 22, '#e3b872'); R(1096, 443, 14, 3, '#e3b872');
+  R(1096, 400, 14, 6, '#ffe9a8'); R(1093, 406, 20, 8, '#ffdf85'); R(1090, 414, 26, 9, '#ffd166');
+  const a = dim ? 0.1 : 0.055;
+  R(1078, 392, 42, 50, `rgba(255,220,130,${a})`); R(1062, 380, 58, 78, `rgba(255,220,130,${a})`); R(1040, 368, 80, 106, `rgba(255,220,130,${a * 0.7})`);
+}
+function drawCoffeeTable() {
+  R(918, 532, 92, 8, 'rgba(20,10,40,.4)');
+  R(922, 518, 6, 18, '#5a3820'); R(998, 518, 6, 18, '#5a3820');
+  R(914, 508, 98, 10, '#c08a55'); R(914, 508, 98, 3, '#dba970'); R(914, 516, 98, 2, '#8a5a36');
+  R(930, 503, 30, 5, '#4f7fd0'); R(932, 499, 26, 4, '#f6f0de'); R(931, 498, 28, 2, '#d9574a');
+  R(980, 498, 10, 10, '#ffffff'); R(990, 500, 3, 5, '#d5ddea');
+}
+
+// ==================== SUNNY RECLINER ====================
+const RX = 172, RY = 252;
+const RECLINER_NOTES = ['🏖️ 躺椅空着，等人来摸鱼', '🍹 冷饮备好了，忙完来躺', '😎 晒太阳专座，先到先得'];
+let reclinerUntil = 0, reclinerTaps = 0;
+// Side view: raised back on the left, foot rest on the right. `key` is the lounger, if any.
+function drawRecliner(key, phase, f) {
+  const stripe = i => (Math.floor(i / 2) % 2 ? '#fff0d2' : '#e8694a');
+  R(RX, RY - 2, 116, 6, 'rgba(40,20,10,.32)');
+  R(RX + 16, RY - 18, 5, 18, '#5a3820'); R(RX + 76, RY - 12, 5, 12, '#5a3820');
+  for (let i = 0; i < 10; i++) R(RX + i * 4, RY - 49 + i * 4, 8, 9, '#8a5a36');
+  for (let i = 0; i < 10; i++) R(RX + 3 + i * 4, RY - 52 + i * 4, 9, 8, stripe(i));
+  for (let i = 0; i < 12; i++) R(RX + 42 + i * 4, RY - 18, 4, 7, stripe(i));
+  R(RX + 34, RY - 11, 58, 4, '#c08a55'); R(RX + 34, RY - 8, 58, 1, '#8a5a36');
+
+  if (key) {
+    const pal = LOOK[key].pal, hx = RX - 6, hy = RY - 60 + Math.floor(f / 34) % 2, tap = f % 90 < 30 ? Math.floor(f / 5) % 2 : 0;
+    R(RX + 14, RY - 30, 24, 9, pal.C); R(RX + 20, RY - 26, 26, 8, pal.C); R(RX + 28, RY - 22, 22, 5, pal.d);
+    R(RX + 34, RY - 25, 8, 2, pal.c);
+    R(RX + 48, RY - 24, 28, 7, pal.P); R(RX + 54, RY - 29, 22, 6, pal.P);
+    R(RX + 75, RY - 26, 7, 8, pal.F); R(RX + 75, RY - 35 - tap, 7, 11, pal.F);
+    drawHead(key, hx, hy, 3, { dir: 1, blink: blinking(key, f) });
+    if (phase !== 'night') {                // sunglasses
+      R(hx + 14, hy + 21, 11, 7, '#141a30'); R(hx + 29, hy + 21, 11, 7, '#141a30'); R(hx + 25, hy + 22, 4, 2, '#141a30');
+      R(hx + 16, hy + 22, 3, 2, '#7cc0f2'); R(hx + 31, hy + 22, 3, 2, '#7cc0f2');
+    }
+    R(RX + 26, RY - 29, 18, 5, pal.d); R(RX + 43, RY - 29, 6, 5, pal.S);
+  }
+  R(RX + 30, RY - 21, 26, 4, '#c08a55'); R(RX + 48, RY - 17, 4, 8, '#8a5a36');       // armrest
+
+  // Side table with an iced drink
+  R(RX + 94, RY - 20, 22, 4, '#c08a55'); R(RX + 94, RY - 20, 22, 1, '#dba970');
+  R(RX + 103, RY - 16, 4, 14, '#754b2d'); R(RX + 98, RY - 3, 14, 3, '#754b2d');
+  R(RX + 106, RY - 41, 2, 9, '#ffffff'); R(RX + 108, RY - 41, 4, 2, '#ffffff');
+  R(RX + 100, RY - 34, 11, 14, '#cfeefb'); R(RX + 101, RY - 31, 9, 10, '#ff9b3d'); R(RX + 101, RY - 25, 9, 4, '#f0563f');
+  R(RX + 103, RY - 30, 3, 3, '#ffe1ad'); R(RX + 97, RY - 37, 6, 6, '#8fd65a'); R(RX + 99, RY - 35, 2, 2, '#e9ffd0');
+}
+
+// ==================== PLANTS, CAT & DOG ====================
+function drawLeaf(cx, cy, w, h, c, vein) {
+  R(cx - w / 2 + 3, cy - h / 2, w - 6, h, c); R(cx - w / 2, cy - h / 2 + 3, w, h - 6, c);
+  R(cx - w / 2 + 3, cy - 1, w - 6, 1, vein);
+  R(cx - w / 4, cy - h / 2, 2, 4, vein); R(cx + w / 4, cy + h / 2 - 4, 2, 4, vein);
+}
+function drawMonstera(x, y, f) {
+  const s = Math.round(Math.sin(f / 42 + x) * 1.4);
+  R(x - 18, y - 2, 36, 6, 'rgba(40,20,10,.35)');
+  R(x - 1, y - 58, 3, 36, '#3b7a45'); R(x - 10, y - 46, 3, 24, '#3b7a45'); R(x + 9, y - 48, 3, 26, '#3b7a45');
+  drawLeaf(x - 15 + s, y - 40, 24, 16, '#2f8a4c', '#1f6636');
+  drawLeaf(x + 16 + s, y - 43, 24, 16, '#2f8a4c', '#1f6636');
+  drawLeaf(x - 11 + s, y - 60, 24, 17, '#3fa35d', '#2a7a42');
+  drawLeaf(x + 11 + s, y - 63, 24, 17, '#3fa35d', '#2a7a42');
+  drawLeaf(x + s, y - 77, 22, 18, '#58bd74', '#348a4d');
+  R(x - 14, y - 24, 28, 24, '#f1e2c0'); R(x - 16, y - 27, 32, 6, '#ffffff'); R(x - 14, y - 12, 28, 4, '#d9774f'); R(x + 9, y - 21, 5, 21, 'rgba(90,60,30,.18)');
+}
+function drawCactus(x, y) {
+  R(x - 14, y - 2, 28, 5, 'rgba(40,20,10,.35)');
+  R(x - 6, y - 52, 12, 38, '#3f9c5a'); R(x - 4, y - 54, 8, 2, '#3f9c5a'); R(x - 3, y - 50, 2, 34, '#6fc985');
+  R(x - 16, y - 42, 6, 14, '#3f9c5a'); R(x - 12, y - 32, 8, 5, '#3f9c5a');
+  R(x + 10, y - 48, 6, 16, '#3f9c5a'); R(x + 5, y - 36, 8, 5, '#3f9c5a');
+  R(x - 3, y - 58, 6, 4, '#ff8fb1'); R(x + 11, y - 51, 4, 3, '#ffd166');
+  R(x - 11, y - 18, 22, 18, '#c4623f'); R(x - 13, y - 21, 26, 5, '#d9774f');
+}
+
+const CAT_PATH = [[803, 340], [760, 424], [700, 542], [420, 550], [112, 540]];
+const CAT_SPEED = 45, CAT_NAP_S = 34, CAT_SIT_S = 17, CAT_STRETCH_S = 5;
+const CAT_WALK_S = pathLen(CAT_PATH) / CAT_SPEED;
+const CAT_CYCLE = CAT_NAP_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_STRETCH_S;
+let catUntil = 0;
+// When the cat next sits by the big plant; `from` is in the past if it is there already.
+function catVisit(now) {
+  const q = (now + 6) % CAT_CYCLE, sit = CAT_NAP_S + CAT_WALK_S;
+  const from = now + sit - q + (q > sit + CAT_SIT_S ? CAT_CYCLE : 0);
+  return { from, to: from + CAT_SIT_S };
+}
+function catPose(t) {
+  const SPEED = CAT_SPEED, walk = CAT_WALK_S, NAP = CAT_NAP_S, SIT = CAT_SIT_S;
+  let q = (t + 6) % CAT_CYCLE;
+  if (q < NAP) return { x: 803, y: 342, pose: 'nap' };
+  q -= NAP;
+  if (q < walk) return { ...along(CAT_PATH, q * SPEED), pose: 'walk' };
+  q -= walk;
+  if (q < SIT) return { x: 112, y: 540, pose: 'sit' };
+  q -= SIT;
+  if (q < walk) return { ...along(CAT_PATH.slice().reverse(), q * SPEED), pose: 'walk' };
+  return { x: 803, y: 342, pose: 'sit' };
+}
+function drawCat(c, f) {
+  const x = Math.round(c.x), y = Math.round(c.y);
+  if (c.pose === 'nap') {
+    const b = Math.floor(f / 30) % 2;
+    spr(CAT_NAP, x - 21, y - 21 - b, 3, CAT_PAL);
+    R(x - 21, y - 1, 42, 1, 'rgba(40,20,10,.3)');
+  } else if (c.pose === 'sit') {
+    R(x - 12, y - 2, 26, 4, 'rgba(40,20,10,.35)');
+    spr(CAT_SIT, x - 15, y - 30, 3, CAT_PAL);
+    if (f % 100 < 6) R(x - 6, y - 21, 12, 3, CAT_PAL.K);
+  } else {
+    R(x - 20, y - 2, 42, 4, 'rgba(40,20,10,.35)');
+    spr(CAT_WALK[Math.floor(f / 6) % 2], x - 24, y - 27, 3, CAT_PAL, c.dir < 0);
+  }
+}
+
+// The dog picks its own next stop: a nap by the recliner, a sit below the rug, or a
+// trot over to the cat whenever the cat is about to settle by the big plant.
+const DOG_LANE = { back: 277, front: 520 }, DOG_SPEED = 64;
+const DOG_PLACES = {
+  sun: { x: 141, y: 258, lane: 'back', nap: 0.75 },
+  rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.45 },
+  rugRight: { x: 610, y: 514, lane: 'front', nap: 0.35 },
+  cat: { x: 74, y: 541, lane: 'front', nap: 0 },
+};
+const DOG = { mode: 'nap', place: 'sun', x: 141, y: 258, until: 14, face: 1, path: null, start: 0 };
+const DOG_SAY = ['🐶 汪！三维水道网格检查了吗？', '🐶 摇尾巴求摸头', '🐶 汪汪！别忘跑 smoke test！'];
+let dogUntil = 0, dogTaps = 0;
+
+function dogRoute(to) {
+  const a = DOG_PLACES[DOG.place], b = DOG_PLACES[to], ya = DOG_LANE[a.lane], yb = DOG_LANE[b.lane];
+  const mid = [[a.x, ya]];
+  if (a.lane !== b.lane) {
+    const detour = c => Math.abs(a.x - c) + Math.abs(b.x - c);
+    const c = CROSSINGS.reduce((m, n) => (detour(n) < detour(m) ? n : m));
+    mid.push([c, ya], [c, yb]);
+  }
+  return [[a.x, a.y], ...mid, [b.x, yb], [b.x, b.y]];
+}
+function dogGo(now) {
+  const visit = catVisit(now), eta = now + pathLen(dogRoute('cat')) / DOG_SPEED;
+  const join = DOG.place !== 'cat' && visit.from - now < 20 && eta + 6 < visit.to && Math.random() < 0.85;
+  const to = join ? 'cat' : pick(Object.keys(DOG_PLACES).filter(p => p !== 'cat' && p !== DOG.place));
+  Object.assign(DOG, { mode: 'walk', path: dogRoute(to), start: now, place: to });
+}
+function updateDog(now) {
+  if (calm.matches) {                    // reduced motion: sit quietly by the recliner
+    Object.assign(DOG, { mode: 'sit', place: 'sun', x: DOG_PLACES.sun.x, y: DOG_PLACES.sun.y, face: 1, until: now + 2 });
+    return;
+  }
+  if (DOG.mode !== 'walk') {
+    if (now >= DOG.until) dogGo(now);
+    return;
+  }
+  const dist = (now - DOG.start) * DOG_SPEED, p = along(DOG.path, dist);
+  DOG.x = p.x;
+  DOG.y = p.y;
+  if (p.dir) DOG.face = p.dir;
+  if (dist < pathLen(DOG.path)) return;
+  const nap = Math.random() < DOG_PLACES[DOG.place].nap;
+  DOG.mode = nap ? 'nap' : 'sit';
+  DOG.until = now + (nap ? 14 + Math.random() * 8 : 7 + Math.random() * 5);
+  DOG.face = 1;
+  if (DOG.place === 'cat') DOG.until = Math.max(now + 5, catVisit(now).to);
+}
+function drawDog(happy, f) {
+  const x = Math.round(DOG.x), y = Math.round(DOG.y), flip = DOG.face < 0;
+  if (DOG.mode === 'nap') {
+    R(x - 24, y - 1, 48, 3, 'rgba(40,20,10,.35)');
+    spr(DOG_NAP, x - 25, y - 21 - Math.floor(f / 32) % 2, 3, DOG_PAL);
+  } else if (DOG.mode === 'sit') {
+    const wag = Math.floor(f / (happy ? 3 : 7)) % 2, pant = happy || f % 200 < 130;
+    R(x - 15, y - 2, 33, 4, 'rgba(40,20,10,.35)');
+    spr(DOG_SIT[wag], x - 16, y - 33 + (pant ? Math.floor(f / 6) % 2 : 0), 3, pant ? DOG_PAL : DOG_PAL_SHUT);
+    if (f % 110 < 6) { R(x - 7, y - 24, 3, 3, DOG_PAL.G); R(x + 5, y - 24, 3, 3, DOG_PAL.G); }
+  } else {
+    const step = Math.floor(f / 4) % 2;
+    R(x - 22, y - 2, 46, 4, 'rgba(40,20,10,.35)');
+    spr(DOG_WALK[step], x - 25, y - 33 - step * 2, 3, DOG_PAL, flip);
+  }
+}
+
+// ==================== FRAME ====================
+const BUBBLE = {
+  working: ['#d3fbdf', '#138a4b', '#0b3d22'],
+  idle: ['#ffffff', '#4f7fd0', '#1c2b52'],
+  away: ['#ece4ff', '#7d55b8', '#44276f'],
+  cute: ['#fff6dd', '#d9774f', '#5b3517'],
+};
+function drawBubble(text, boxX, tipX, bottom, style) {
+  const [bg, edge, ink] = BUBBLE[style];
+  const s = fitText(text, 206, 11), w = Math.round(textW(s, 11)) + 18, h = 21;
+  const x = Math.round(Math.max(5, Math.min(VW - w - 5, boxX - w / 2))), y = Math.round(bottom - h - 7);
+  const tip = Math.max(x + 8, Math.min(x + w - 8, tipX));
+  R(x + 2, y - 2, w - 4, h + 4, edge); R(x - 2, y + 2, w + 4, h - 4, edge); R(x, y, w, h, edge);
+  R(tip - 5, y + h, 10, 4, edge); R(tip - 3, y + h + 3, 6, 4, edge);
+  R(x + 2, y, w - 4, h, bg); R(x, y + 2, w, h - 4, bg);
+  R(tip - 3, y + h - 1, 6, 4, bg); R(tip - 1, y + h + 2, 2, 3, bg);
+  T(s, x + w / 2, y + h / 2 + 1, 11, ink);
+}
+function addHit(id, x, y, w, h, tip) { hits.push({ id, x, y, w, h, tip }); }
+function hitAt(p) {
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const b = hits[i];
+    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b;
+  }
+  return null;
+}
+function drawHover(b, f) {
+  const o = 2 + [0, 1, 2, 1][Math.floor(f / 6) % 4];
+  const x = Math.max(4, b.x - o), y = Math.max(4, b.y - o);
+  const r = Math.min(VW - 4, b.x + b.w + o), t = Math.min(VH - 4, b.y + b.h + o);
+  R(x, y, r - x, t - y, 'rgba(255,226,120,.12)');
+  for (const [c, s, n] of [['#2a1c05', 5, 17], ['#ffd94d', 3, 15]]) {
+    const e = (s - 3) / 2;
+    for (const cx of [x - e, r - n + e]) { R(cx, y - e, n, s, c); R(cx, t - s + e, n, s, c); }
+    for (const cy of [y - e, t - n + e]) { R(x - e, cy, s, n, c); R(r - s + e, cy, s, n, c); }
+  }
+  const w = Math.round(textW(b.tip, 12)) + 22, h = 25;
+  const tx = Math.max(6, Math.min(VW - w - 6, (x + r) / 2 - w / 2));
+  const ty = y - h - 7 >= 5 ? y - h - 7 : Math.min(t + 8, VH - h - 6);
+  R(tx + 3, ty + 3, w, h, 'rgba(0,0,0,.45)');
+  R(tx - 2, ty, w + 4, h, '#ffd94d'); R(tx, ty - 2, w, h + 4, '#ffd94d');
+  R(tx, ty, w, h, '#141a30');
+  T(b.tip, tx + w / 2, ty + h / 2 + 1, 12, '#ffffff');
+}
+
+function drawOffice(now) {
+  const f = Math.floor(now * 30);
+  const runs = runsOfData(viewData), kinds = jobsByKind(viewData), mode = failoverMode(viewData);
+  const fq = calm.matches ? 40 : f;      // frozen frame for ambient motion under reduced motion
+  if (now - sceneClockAt > 5) { sceneClock = SCENES[scene].time.format(new Date()); sceneClockAt = now; }
+  const phase = skyPhase(), night = phase === 'night';
+  updateDog(now);
+  updateMeet(now);
+  const desks = DESKS.map(d => ({ ...d, a: agentOf(viewData, d.key), state: agentOf(viewData, d.key).state, pose: lifePose(d.key, now) }));
+  const sleepers = desks.filter(d => isAsleep(d.a));
+  hits = [];
+  g = mainCtx;
+  g.drawImage(bgCanvas, 0, 0);
+
+  // Room dressing
+  if (night) R(0, 0, VW, VH, 'rgba(14,16,56,.26)');
+  drawWindow(phase, fq);
+  drawSunbeams(phase);
+  drawWorkflowFx(f);
+  drawTrophyGlint(f);
+  drawBulletin(runs, f);
+  drawCoffeeSteam(f, now < brewUntil || desks.some(d => d.pose && d.pose.spot && d.pose.spot.brew));
+  drawServers(kinds, f);
+  drawNeonSign(f);
+  addHit('window', 24, 20, 306, 138, '点击切换窗景 (斯坦福 ⇄ 中科大)');
+  addHit('workflow', 452, 20, 222, 136, '点击查看三维浊积水道建模 Workflow 与四段式 SOP');
+  addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
+  addHit('coffee', 688, 138, 140, 88, '点击做一杯咖啡');
+  addHit('board', 688, 16, 140, 118, `点击查看全部工单公告栏 (${runs.length})`);
+  addHit('slurm', 850, 8, 266, 250, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
+  addHit('cpu', 850, 8, 128, 250, `点击查看 CPU 任务 (${kinds.cpu.length})`);
+  addHit('gpu', 987, 8, 129, 250, `点击查看 GPU 任务 (${kinds.gpu.length})`);
+  addHit('lounge', 884, 269, 198, 38, '点击查看额度与兜底指挥台');
+  addHit('lounge', SX - 14, 390, 286, 102, '点击查看额度与兜底指挥台');
+
+  const lounger = reclinedKey();
+  addHit('recliner', RX - 4, RY - 54, 122, 58, lounger ? `${LOOK[lounger].name} 正在躺椅上放松` : '点击看看躺椅');
+
+  // Depth-sorted actors and furniture
+  const ents = [
+    { z: 250, draw: () => drawMonstera(307, 250, f) },
+    { z: 253, draw: () => drawRecliner(lounger, phase, fq) },
+    { z: 300, draw: () => drawCactus(742, 300) },
+    { z: 553, draw: () => drawMonstera(32, 553, f) },
+    { z: 540, draw: drawCoffeeTable },
+    { z: 486, draw: () => {
+      drawSofa(sleepers, f);
+      sleepers.forEach((d, i) => drawSleeper(d, i, sleepers.length, f));
+      drawLamp(f, night || sleepers.length > 0);
+    } },
+  ];
+  const labels = [], walkers = [], said = [];
+  // Neighbours stack their bubbles instead of overlapping.
+  const sayAt = (text, x, bottom) => {
+    const w = textW(text, 11) + 26;
+    while (said.some(s => Math.abs(s.x - x) < (s.w + w) / 2 && Math.abs(s.bottom - bottom) < 30)) bottom -= 30;
+    said.push({ x, w, bottom });
+    drawBubble(text, x, x, bottom, 'cute');
+  };
+  desks.forEach(d => {
+    const pose = d.pose, asleep = isAsleep(d.a), working = d.state === 'working';
+    const seated = !asleep && !pose, tip = {
+      antigravity: '点击查看 Antigravity 总控台与兜底策略',
+      claude: '点击查看 Claude 额度与研发工单',
+      codex: '点击查看 Codex 额度与质检工单',
+    }[d.key];
+    const duty = (d.key === 'claude' && mode === 'CLAUDE_FAILOVER') || (d.key === 'codex' && mode === 'CODEX_FAILOVER');
+    ents.push({ z: DY + 56, draw: () => {
+      if (seated) drawSeated(d, d.state, f);
+      else { R(seatX(d) - 24, DY - 34, 48, 40, '#2b334e'); R(seatX(d) - 21, DY - 31, 42, 34, '#3c4769'); }
+      drawDesk(d, d.a, seated, duty, f);
+    } });
+    addHit(d.key, d.x - 2, seated ? DY - 54 : DY - 50, DESK_W + 4, seated ? 114 : 110, tip);
+
+    if (pose) {
+      const reclined = d.key === lounger;      // drawn as part of the recliner
+      if (!reclined) ents.push({ z: pose.y, draw: () => drawWalker(d.key, pose, f) });
+      walkers.push({ key: d.key, pose, tip, box: reclined ? [RX - 6, RY - 60, 92, 62] : [pose.x - 24, pose.y - 68, 48, 70] });
+      labels.push(() => {
+        if (!working) {
+          if (!pose.say) return;
+          if (reclined) sayAt(pose.say, RX + 20, RY - 62);
+          else sayAt(pose.say, pose.x, pose.y - 68 - (pose.spot.lift || 0));
+          return;
+        }
+        if (pose.handing !== undefined) drawHandover(pose, f);
+        const txt = pose.handing !== undefined ? '✅ 请接单！'
+          : pose.carry ? (d.key === 'claude' ? '📝 送去审稿' : '📦 派单中') : '🏃 回工位';
+        drawBubble(txt, pose.x, pose.x, pose.y - 68, 'working');
+      });
+    } else if (asleep) {
+      labels.push(() => drawBubble('去沙发睡觉了 →', d.x + 96, seatX(d), DY - 38, 'away'));
+    } else {
+      labels.push(() => {
+        if (working) drawCodeParticles(d, f);
+        const txt = working ? `⚡ ${d.a.current_task || '敲代码中...'}`
+          : !viewData ? '🔌 连接中...'
+          : d.key === 'antigravity' && mode === 'ALL_SLEEPING' ? '⏳ 等额度恢复...' : '💺 工位待命';
+        drawBubble(txt, d.x + 100, seatX(d), DY - 54, working ? 'working' : 'idle');
+      });
+    }
+  });
+  sleepers.forEach((d, i) => {
+    const n = sleepers.length;
+    addHit(d.key, sleeperX(i, n) - 2, 400, Math.min(136, (SW - 16) / n - 2), 84,
+      d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : d.key === 'claude' ? '点击查看 Claude 额度与研发工单' : '点击查看 Antigravity 总控台与兜底策略');
+    labels.push(() => drawSleepFx(d, i, n, f));
+  });
+
+  const cat = catPose(now);
+  ents.push({ z: cat.y, draw: () => drawCat(cat, f) });
+  addHit('cat', cat.x - 24, cat.y - 30, 48, 32, '点击摸摸猫');
+  const visiting = act => walkers.some(w => w.pose.spot && w.pose.spot.act === act);
+  const petted = visiting('cat'), dogPetted = visiting('dog');
+  const pals = DOG.place === 'cat' && DOG.mode === 'sit' && cat.pose === 'sit' && cat.x < 200;
+  ents.push({ z: DOG.y, draw: () => drawDog(now < dogUntil || dogPetted || pals, fq) });
+  addHit('dog', DOG.x - 26, DOG.y - 36, 52, 38, '点击摸摸小狗');
+  // Added last (front-most on top) so a walking character always wins the click.
+  walkers.sort((a, b) => a.pose.y - b.pose.y).forEach(w => addHit(w.key, ...w.box, w.tip));
+  labels.push(() => {
+    drawPuffs(now);
+    if (now < dogUntil) sayAt(DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
+    if (now < reclinerUntil && !lounger) sayAt(RECLINER_NOTES[reclinerTaps % RECLINER_NOTES.length], RX + 48, RY - 54);
+    if (dogPetted) for (let i = 0; i < 2; i++) {
+      const t = ((f + i * 22) % 45) / 45;
+      T('♥', DOG.x - 14 + i * 26, DOG.y - 30 - t * 26, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
+    } else if (DOG.mode === 'nap' && now >= dogUntil) {
+      const t = (f % 100) / 100;
+      T('z', DOG.x + 22 + t * 6, DOG.y - 22 - t * 18, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
+    }
+    if (pals) {                          // cat and dog side by side
+      const t = (f % 60) / 60;
+      T('♥', (DOG.x + cat.x) / 2 + Math.sin(t * 6) * 2, cat.y - 32 - t * 20, 11, `rgba(255,105,145,${(1 - t * t).toFixed(2)})`);
+    }
+    if (now < catUntil || petted) {
+      if (now < catUntil) sayAt(cat.pose === 'nap' ? '呼噜... 机柜好暖和' : '喵~', cat.x, cat.y - 30);
+      for (let i = 0; i < 3; i++) {
+        const t = ((f + i * 15) % 45) / 45;
+        T('♥', cat.x - 22 + i * 22, cat.y - 22 - t * 34, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
+      }
+    } else if (cat.pose === 'nap') {
+      const t = (f % 100) / 100;
+      T('z', cat.x - 14 - t * 6, cat.y - 24 - t * 20, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
+    }
+    if (now < brewUntil) drawBubble(`☕ 今日第 ${cups} 杯`, 740, 720, 140, 'cute');
+  });
+
+  ents.sort((a, b) => a.z - b.z).forEach(e => e.draw());
+  labels.forEach(fn => fn());
+
+  const hot = mouse ? hitAt(mouse) : (dockHot ? hits.filter(b => b.id === dockHot).pop() : null);
+  canvas.style.cursor = mouse && hot ? 'pointer' : 'default';
+  if (hot) drawHover(hot, f);
+}
+
+function fitCanvas() {
+  const stage = $('stage');
+  const w = Math.floor(Math.min(stage.clientWidth - 22, (stage.clientHeight - 22) * VW / VH));
+  if (w < 60) return;
+  const bw = Math.min(3360, Math.round(w * Math.min(3, window.devicePixelRatio || 1)));
+  const bh = Math.round(bw * VH / VW);
+  canvas.style.width = w + 'px';
+  canvas.style.height = Math.round(w * VH / VW) + 'px';
+  if (canvas.width === bw && canvas.height === bh && bgCanvas.width === bw) return;
+  canvas.width = bgCanvas.width = bw;
+  canvas.height = bgCanvas.height = bh;
+  S = bw / VW;
+  g = bgCtx;
+  paintRoom();
+  g = mainCtx;
+}
+
+// ==================== WIRING ====================
+function activate(id) {
+  const now = performance.now() / 1000;
+  if (id === 'cat') catUntil = now + 2.8;
+  else if (id === 'coffee') { cups++; brewUntil = now + 3.5; }
+  else if (id === 'dog') {
+    dogTaps++;
+    dogUntil = now + 3.2;
+    if (DOG.mode === 'nap') { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
+  } else if (id === 'window') toggleScene();
+  else if (id === 'recliner') {
+    const key = reclinedKey();
+    if (key) openPlace(key);
+    else { reclinerTaps++; reclinerUntil = now + 3.2; }
+  } else openPlace(id);
+}
+function toLogical(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * VW / r.width, y: (ev.clientY - r.top) * VH / r.height };
+}
+canvas.addEventListener('pointermove', ev => { mouse = ev.pointerType === 'touch' ? null : toLogical(ev); });
+canvas.addEventListener('pointerleave', () => { mouse = null; });
+canvas.addEventListener('click', ev => {
+  const b = hitAt(toLogical(ev));
+  if (b) activate(b.id);
+});
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-open], [data-run], [data-filter], [data-preview], [data-project], [data-jobs]');
+  if (!el) return;
+  if (el.dataset.open) openPlace(el.dataset.open);
+  else if (el.dataset.project !== undefined) showProject(el.dataset.project);
+  else if (el.dataset.jobs) { jobFilter = el.dataset.jobs; refreshDrawer(); }
+  else if (el.dataset.run) openRun(el.dataset.run);
+  else if (el.dataset.filter) { currentFilter = el.dataset.filter; keepFocus(updateOrders); }
+  else if (el.dataset.preview) setPreview(el.dataset.preview);
+});
+$('drawer-body').addEventListener('input', ev => {
+  if (ev.target.id === 'order-search') { searchText = ev.target.value; updateOrders(); }
+});
+document.querySelectorAll('.dock [data-open]').forEach(btn => {
+  const on = () => { dockHot = btn.dataset.open; };
+  const off = () => { dockHot = null; };
+  btn.addEventListener('pointerenter', on);
+  btn.addEventListener('pointerleave', off);
+  btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) on(); });
+  btn.addEventListener('blur', off);
+});
+
+$('drawer-close').addEventListener('click', closeDrawer);
+$('drawer-back').addEventListener('click', backFromRun);
+$('backdrop').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', ev => {
+  if (ev.isComposing) return;
+  if (ev.key === 'Escape') { closeDrawer(); return; }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  const btn = /^[1-8]$/.test(ev.key) && document.querySelectorAll('.dock [data-open]')[ev.key - 1];
+  if (btn) openPlace(btn.dataset.open);
+});
+
+$('preview-mode').innerHTML = PREVIEWS.map(([id, label]) => `<option value="${id}">${label}</option>`).join('');
+$('preview-mode').addEventListener('change', ev => setPreview(ev.target.value));
+$('btn-refresh').addEventListener('click', fetchState);
+
+window.addEventListener('resize', fitCanvas);
+new ResizeObserver(fitCanvas).observe($('stage'));
+fitCanvas();
+
+let lastTick = -1;
+function loop(ms) {
+  requestAnimationFrame(loop);
+  const tick = Math.floor(ms * 0.03);      // 30 fps pixel animation on any display
+  if (tick === lastTick) return;
+  lastTick = tick;
+  drawOffice(ms / 1000);
+}
+requestAnimationFrame(loop);
+
+setInterval(() => {
+  countdown = Math.max(0, countdown - 1);
+  $('cooldown').textContent = countdown > 0 ? `${countdown}s` : '同步中';
+  if (countdown === 0) fetchState();
+}, 1000);
+
+renderUI();
+fetchState();
+</script>
+</body>
+</html>
