@@ -315,6 +315,7 @@ const PREVIEWS = [
   ['live', '🟢 实时 Sherlock 数据'],
   ['sim-working', '🎬 全员加班中'],
   ['sim-eat-sleep', '🎬 Claude 5h干饭 + Codex 1w睡眠'],
+  ['sim-both-eat', '🎬 双人干饭 (Claude 5h + Codex 前5h)'],
   ['sim-codex-sleep', '🎬 Codex 1w睡觉 → Claude 接管'],
   ['sim-claude-sleep', '🎬 Claude 1w睡觉 → Codex 接管'],
   ['sim-all-sleep', '🎬 双方1w睡觉 → Antigravity 全接管'],
@@ -365,6 +366,12 @@ function buildViewData() {
     d.agents.claude.quota = { ...(d.agents.claude.quota || {}), rate_limited_5h: true };
     set('codex', 'sleeping', '1w 主池归零 · 回卧室深度睡眠中 Zzz');
     d.failover = { mode: 'ALL_SLEEPING', label: '[预览] Claude 5h干饭 + Codex 1w睡眠 · Antigravity 全接管' };
+  } else if (previewMode === 'sim-both-eat') {
+    set('antigravity', 'working', '亲自全接管：Claude & Codex 组团干饭中');
+    set('claude', 'eating', '5h 限流 · 餐厅吃拉面等恢复 🍜');
+    d.agents.claude.quota = { ...(d.agents.claude.quota || {}), rate_limited_5h: true };
+    set('codex', 'eating', '1w 限额前5h · 餐厅吃便当，吃完去睡觉 🍱');
+    d.failover = { mode: 'ALL_SLEEPING', label: '[预览] Claude 5h干饭 + Codex 1w前5h干饭 · Antigravity 全接管' };
   } else if (previewMode === 'sim-codex-sleep') {
     set('antigravity', 'working', '把审稿工单改派给 Claude');
     set('claude', 'working', '已接管双岗：编码 + 独立只读审稿');
@@ -814,7 +821,7 @@ const VIEWS = {
     html(d) { return jobTabs(d) + jobSections(d); },
   },
   lounge: {
-    title: '🛏️ 卧室 & 🍜 餐厅 · 额度与兜底指挥台', sub: '5h 餐厅干饭 · 1w 卧室睡眠 · 额度兜底路由',
+    title: '🛏️ 卧室 & 🍜 餐厅 · 额度与兜底指挥台', sub: 'Claude 5h 限流 & Codex 1w 前5h 去餐厅干饭 · 超5h 回卧室睡觉',
     html(d) {
       return `<div class="gauges">
           <section><h3>🟠 Claude ${stateTag(agentOf(d, 'claude'))}</h3>${claudeMeters(d)}</section>
@@ -847,7 +854,7 @@ const VIEWS = {
         ${stageHtml('var(--claude)', '② 🟠 Claude · 研发', '先出只读方案，再在独立 feature 分支上实现。')}
         ${stageHtml('var(--codex)', '③ 🟢 Codex · 挑刺', '结论为 <span class="tag t-ok">Go</span> 或 <span class="tag t-err">Fix-First</span>。Fix-First 退回 Claude 修改，Go 才能往下走。')}
         ${stageHtml('var(--info)', '④ 🖥️ Sherlock · CPU/GPU', '生产 sbatch 需明确授权，并先通过审查。')}
-        <h3>额度兜底：5h 去餐厅干饭，1w 回卧室睡觉，另一位接双岗</h3>${routesHtml(d)}
+        <h3>额度兜底：5h / 前5h 去餐厅干饭，1w 后续回卧室睡觉，另一位接双岗</h3>${routesHtml(d)}
         <h3>当前概况</h3><dl class="kv">
           <dt>研究方向</dt><dd>三维浊积水道建模</dd>
           <dt>主机</dt><dd class="mono">${esc(d.host)}</dd>
@@ -1481,8 +1488,8 @@ function paintDiningArea() {
   }
   R(rx + 6, ry + 6, rw - 12, 2, '#f4d3a1'); R(rx + 6, ry + rh - 8, rw - 12, 2, '#f4d3a1');
   // Dining zone nameplate at bottom edge of rug
-  R(rx + 56, ry + rh - 18, 136, 15, '#1b2036'); R(rx + 57, ry + rh - 17, 134, 13, '#2b2038');
-  T('🍜 餐厅 · 5h干饭区', rx + rw / 2, ry + rh - 10, 9.5, '#ffe58a');
+  R(rx + 46, ry + rh - 18, 156, 15, '#1b2036'); R(rx + 47, ry + rh - 17, 154, 13, '#2b2038');
+  T('🍜 餐厅 · 5h/前5h干饭区', rx + rw / 2, ry + rh - 10, 9.2, '#ffe58a');
 }
 
 function paintBedroomBg() {
@@ -1589,15 +1596,23 @@ function paintWhiteboard() {
   flowArrow(556.5, 73, 1, '#5b6785');
   flowArrow(608, 73, 1, '#0f9f72');
 
-  // Failover rule: no quota -> nap on the sofa, the other one covers both jobs
+  // Failover rule: 5h (or Codex 1w first 5h) -> eat at dining table; 1w -> sleep in bedroom + cover both roles
   R(464, 116, 198, 26, '#e3b872'); R(465, 117, 196, 24, '#fff3cf');
-  T('没额度', 492, 130, 10, '#5b3517');
-  flowArrow(512, 128, 1, '#5b3517');
-  R(532, 121, 22, 9, '#7d55b8'); R(532, 129, 22, 7, '#b18ae6');
-  R(529, 125, 4, 12, '#5d3a92'); R(553, 125, 4, 12, '#5d3a92'); R(531, 137, 3, 2, '#4b2f1c'); R(552, 137, 3, 2, '#4b2f1c');
-  R(534, 125, 7, 6, '#fbd3b0'); R(534, 123, 7, 3, '#8f3f1c'); R(541, 127, 11, 5, '#e08a1e');
-  T('z', 562, 128, 8, '#4f7fd0'); T('Z', 569, 123, 10, '#4f7fd0');
-  T('· 互接双岗', 617, 130, 10, '#5b3517');
+  // Left half: 5h -> ramen bowl -> 干饭
+  T('5h', 475, 130, 9.5, '#b45309');
+  flowArrow(484, 128, 1, '#b45309');
+  R(499, 128, 14, 8, '#dc2626'); R(501, 126, 10, 3, '#facc15'); R(507, 121, 7, 2, '#8a5a36');
+  R(502, 121, 2, 3, '#ffffff'); R(506, 119, 2, 3, '#ffffff');
+  T('干饭', 528, 130, 9.5, '#5b3517');
+  // Subtle divider
+  R(545, 121, 2, 16, '#e3b872');
+  // Right half: 1w -> bed zZ -> 睡觉·接岗
+  T('1w', 558, 130, 9.5, '#4c1d95');
+  flowArrow(567, 128, 1, '#4c1d95');
+  R(583, 123, 3, 15, '#7a4d2c'); R(583, 134, 24, 4, '#6b4226');
+  R(586, 128, 6, 5, '#ffffff'); R(587, 125, 6, 5, '#fbd3b0'); R(593, 128, 14, 6, '#0f9f72');
+  T('z', 608, 126, 7.5, '#4f7fd0'); T('Z', 614, 121, 9, '#4f7fd0');
+  T('睡觉·接岗', 640, 130, 8.8, '#5b3517');
 }
 const FLOW = [
   { x: 486, key: 'antigravity', top: 'Antigravity', sub: '总控', edge: '#7d55b8', tint: '#ece4ff' },
@@ -2142,12 +2157,38 @@ function drawCodeParticles(d, f) {
 }
 
 function drawWalker(key, p, f) {
-  const x = Math.round(p.x) - 24, step = p.still ? 0 : Math.floor(f / 5) % 4, y = Math.round(p.y) - 66 + (step % 2 ? -1 : 0);
+  const petting = !!(p.still && p.spot && (p.spot.act === 'cat' || p.spot.act === 'dog'));
+  const x = Math.round(p.x) - 24, step = p.still ? 0 : Math.floor(f / 5) % 4;
+  const crouch = petting ? 9 : 0;
+  const bob = petting ? Math.round(Math.sin(f / 6)) : (step % 2 ? -1 : 0);
+  const y = Math.round(p.y) - 66 + crouch + bob;
   R(x + 8, p.y - 3, 32, 5, 'rgba(40,20,10,.35)');
-  spr(LEGS[step], x, y + 54, 3, LOOK[key].pal);
+  if (petting) {
+    // Kneeling / crouching legs tucked neatly while petting
+    const pal = LOOK[key].pal;
+    R(x + 12, Math.round(p.y) - 12, 24, 7, pal.P);
+    R(x + 10, Math.round(p.y) - 5, 10, 4, pal.F); R(x + 28, Math.round(p.y) - 5, 10, 4, pal.F);
+  } else {
+    spr(LEGS[step], x, y + 54, 3, LOOK[key].pal);
+  }
   drawTorso(key, x, y + 36, 3, p.back);
-  drawHead(key, x, y, 3, { dir: p.dir, back: p.back, blink: blinking(key, f) });
-  if (p.mug && !p.back) {
+  drawHead(key, x, y, 3, { dir: p.dir, back: p.back, blink: petting ? (f % 36 < 10) : blinking(key, f) });
+  if (petting) {
+    // Rhythmic outstretched stroking arm & patting hand!
+    const pal = LOOK[key].pal, d = p.dir || 1;
+    const sx = Math.round(Math.sin(f / 4) * 3), sy = Math.round(Math.cos(f / 4) * 2);
+    const ax = d > 0 ? x + 36 : x - 2;
+    const ay = y + 43;
+    R(ax + (d > 0 ? 0 : -4), ay, 14, 7, pal.d);
+    const hx = (d > 0 ? ax + 12 : ax - 10) + sx, hy = ay + 1 + sy;
+    R(hx, hy, 8, 6, pal.S);
+    // Cute gentle patting sparkles near the petting hand
+    if (f % 12 < 6) {
+      R(hx + (d > 0 ? 9 : -4), hy - 3, 3, 2, '#ffd166');
+      R(hx + (d > 0 ? 11 : -6), hy + 3, 2, 2, '#ff8fb1');
+    }
+  }
+  if (p.mug && !p.back && !petting) {
     const mx = x + 19 + (p.dir || 0) * 11, my = y + 44;
     R(mx, my, 9, 9, '#ffffff'); R(mx + 9, my + 2, 3, 4, '#d5ddea'); R(mx, my + 5, 9, 2, `rgb(${LOOK[key].rgb})`);
     R(mx - 3, my + 4, 4, 5, LOOK[key].pal.S);
@@ -2252,17 +2293,19 @@ const SPOTS = [
   ...[720, 768, 814].map((x, i) => ({ act: 'coffee', faceBack: true, lift: 36, brew: i === 0, back: upToBack(x, 240) })),
   ...[500, 556, 612].map(x => ({ act: 'board', faceBack: true, say: ['🧠 琢磨流程', '🌊 推敲三维浊积水道'], back: upToBack(x, 250) })),
   { act: 'board', faceBack: true, say: ['📋 看看工单'], back: upToBack(668, 246) },
-  { act: 'cat', dir: 1, back: [[752, 346], [718, 346], [718, LANE.back]] },
-  { act: 'cat', dir: -1, front: [[158, 526], [158, LANE.front]] },
+  { act: 'cat', dir: 1, back: [[862, 316], [842, 316], [842, LANE.back]] },
+  { act: 'cat', dir: -1, front: [[154, 540], [154, LANE.front]] },
   { act: 'recline', back: upToBack(222, 258) },          // single spot, so one lounger at a time
-  { act: 'dog', dir: -1, place: 'rugLeft', front: [[376, 512], [376, LANE.front]] },
-  { act: 'dog', dir: -1, place: 'rugRight', front: [[656, 512], [656, LANE.front]] },
+  { act: 'dog', dir: 1, place: 'bed', front: [[980, 326], [818, 326], [818, LANE.front]] },
+  { act: 'dog', dir: -1, place: 'sun', back: [[182, 264], [182, LANE.back]] },
+  { act: 'dog', dir: -1, place: 'rugLeft', front: [[372, 514], [372, LANE.front]] },
+  { act: 'dog', dir: -1, place: 'rugRight', front: [[652, 514], [652, LANE.front]] },
   { act: 'care', dir: 1, front: [[798, 484], [798, LANE.front]] },
 ];
 const ACT_SAY = {
   coffee: ['☕ 续杯美式', '🍵 摸鱼喝茶'],
-  cat: ['🐱 撸一下猫'],
-  dog: ['🐶 摸摸小狗'],
+  cat: ['🐱 乖乖，摸摸小脑袋~', '🐱 撸猫充电中 ♥'],
+  dog: ['🐶 好乖的小柴，摸摸头~', '🐶 撸狗解压中 ♥'],
   care: ['嘘，别吵醒它💤', '帮它盖好被子'],
 };
 const RECLINE_SAY = {
@@ -2604,15 +2647,24 @@ function drawDiningTable(eaters, f) {
   }
 }
 
-function drawEatFx(d, f) {
+function drawEatFx(d, idx, total, f) {
   const seat = diningSeatOf(d.key);
   const q = agentOf(viewData, d.key).quota || {};
-  const rem = sleepRemain(d.key, q);
-  const pref = rem.exact ? '剩' : '约剩';
-  const msg = rem.kind === '5h' && rem.text
-    ? `🍜 5h干饭 · ${pref}${rem.text}恢复`
-    : '🍜 5h干饭 · 炫完继续干活';
-  const y = seat.y - 54 + Math.round(Math.sin(f / 18) * 2);
+  let msg = '🍜 5h干饭 · 炫完继续干活';
+  if (d.key === 'codex') {
+    const tsEat = q.eat_until_cst ? parseCstTs(q.eat_until_cst) : NaN;
+    if (Number.isFinite(tsEat) && tsEat > Date.now()) {
+      msg = `🍱 1w先干饭 · 剩${fmtRemain(tsEat - Date.now())}去睡觉`;
+    } else {
+      msg = '🍱 1w前5h先干饭 · 吃完去睡觉';
+    }
+  } else {
+    const rem = sleepRemain(d.key, q);
+    const pref = rem.exact ? '剩' : '约剩';
+    if (rem.kind === '5h' && rem.text) msg = `🍜 5h干饭 · ${pref}${rem.text}恢复`;
+  }
+  const stackLift = (total > 1 && idx > 0) ? 28 : 0;
+  const y = seat.y - 54 - stackLift + Math.round(Math.sin(f / 18 + idx) * 2);
   drawBubble(msg, seat.cx, seat.cx, y, 'cute');
 }
 function fmtRemain(ms) {
@@ -3056,11 +3108,11 @@ function drawOffice(now) {
       d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : d.key === 'claude' ? '点击查看 Claude 额度与研发工单' : '点击查看 Antigravity 总控台与兜底策略');
     labels.push(() => drawSleepFx(d, i, sleepers.length, f));
   });
-  eaters.forEach(d => {
+  eaters.forEach((d, i) => {
     const seat = diningSeatOf(d.key);
     addHit(d.key, seat.cx - 28, seat.y - 52, 56, 62,
       d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : '点击查看 Claude 额度与研发工单');
-    labels.push(() => drawEatFx(d, f));
+    labels.push(() => drawEatFx(d, i, eaters.length, f));
   });
 
   const cat = catPose(now);

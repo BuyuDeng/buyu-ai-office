@@ -1,6 +1,6 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:45:26 +08:00",
+  "timestamp_cst": "2026-12-25 15:51:13 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
@@ -35,7 +35,7 @@
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
         "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.6
+        "idle_hours": 0.7
       }
     },
     "codex": {
@@ -47,6 +47,7 @@
       "quota": {
         "5h_used_pct": null,
         "reset_5h_cst": null,
+        "eat_until_cst": "2026-12-24 21:02 +08:00",
         "has_5h_window": false,
         "5h_runs": 0,
         "1w_used_pct": 100.0,
