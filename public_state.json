@@ -1,6 +1,6 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:12:44 +08:00",
+  "timestamp_cst": "2026-12-25 15:14:26 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
@@ -25,13 +25,15 @@
       "state": "sleeping",
       "current_task": "额度耗尽 · 沙发补觉等重置",
       "quota": {
-        "5h_pct": 49.6,
+        "5h_pct": 100.0,
         "5h_runs": 5,
+        "reset_5h_cst": "2026-12-25 15:30 +08:00",
+        "rate_limited_5h": true,
         "1w_runs": 21,
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
         "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.0
+        "idle_hours": 0.1
       }
     },
     "codex": {

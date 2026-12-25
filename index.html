@@ -403,25 +403,30 @@ function detectRealCouriers(data) {
 
     // 1. Brand-new running ticket -> Antigravity dispatches to worker
     if (r.status === 'running' && prev !== 'running') {
+      const proj = projectOf(r);
+      const actLabel = r.mode === 'claude-plan' ? '派规划单'
+        : (r.mode === 'claude-exec' ? '派研发单'
+          : (r.mode.includes('review') || r.mode.includes('critic') ? '派审稿单' : '派杂活单'));
       queueRealCourier({
         from: 'antigravity', to: worker,
-        carryText: r.mode === 'claude-plan' ? '📋 派规划单' : (r.mode.includes('review') || r.mode.includes('critic') ? '🔍 派审稿单' : '📦 派新工单'),
-        handText: '📋 请接单！', spark: '#ffe58a', style: 'working',
+        carryText: `📦 ${actLabel} → ${proj}`,
+        handText: `📋 接单: ${proj}`, spark: '#ffe58a', style: 'working',
       });
     }
     // 2. Previously running ticket just finished -> worker delivers report to Antigravity
     else if (prev === 'running' && r.status !== 'running') {
+      const proj = projectOf(r);
       if (r.verdict === 'Go') {
-        queueRealCourier({ from: worker, to: 'antigravity', carryText: '✅ 审稿通过', handText: '✅ GO! 交卷', spark: '#34d399', style: 'working' });
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: `✅ 审稿通过: ${proj}`, handText: `✅ GO! ${proj}`, spark: '#34d399', style: 'working' });
       } else if (r.verdict === 'Fix-First') {
-        queueRealCourier({ from: worker, to: 'antigravity', carryText: '⚠️ 发现问题', handText: '⚠️ Fix-First!', spark: '#f87171', style: 'away' });
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: `⚠️ Fix-First: ${proj}`, handText: `⚠️ 退回修改: ${proj}`, spark: '#f87171', style: 'away' });
         if (worker === 'codex' && !isAsleep(agentOf(data, 'claude'))) {
-          queueRealCourier({ from: 'codex', to: 'claude', carryText: '🔧 送去返工', handText: '🔧 修一下再交!', spark: '#fbbf24', style: 'away' });
+          queueRealCourier({ from: 'codex', to: 'claude', carryText: `🔧 返工单 → ${proj}`, handText: `🔧 修好再交: ${proj}`, spark: '#fbbf24', style: 'away' });
         }
       } else if (r.status === 'failed' || (r.exit_code && String(r.exit_code) !== '0')) {
-        queueRealCourier({ from: worker, to: 'antigravity', carryText: '❌ 汇报报错', handText: '❌ 出错啦!', spark: '#f87171', style: 'away' });
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: `❌ 汇报报错: ${proj}`, handText: `❌ 触发限制/报错`, spark: '#f87171', style: 'away' });
       } else {
-        queueRealCourier({ from: worker, to: 'antigravity', carryText: '📄 送交成果', handText: '✅ 交卷啦!', spark: '#6ee7b7', style: 'working' });
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: `📄 送交成果: ${proj}`, handText: `✅ 交卷啦: ${proj}`, spark: '#6ee7b7', style: 'working' });
       }
     }
   }
@@ -491,13 +496,15 @@ function isAsleep(a) { return a.state === 'sleeping' || a.state === 'sleepy'; }
 function claudeQuota(d) {
   const q = agentOf(d, 'claude').quota || {};
   const known = q['1w_used_pct'] != null;
-  const pct5 = q['5h_pct'] != null ? clampPct(q['5h_pct']) : clampPct(num(q['5h_usd']) / 35 * 100);
+  const pct5 = q.rate_limited_5h ? 100 : (q['5h_pct'] != null ? clampPct(q['5h_pct']) : clampPct(num(q['5h_usd']) / 18 * 100));
   return {
     known,
     pct5,
-    txt5: !known ? '--' : (PUBLIC_MODE
-      ? (q['5h_runs'] === 0 ? '满血 (0 次)' : `活跃 (${num(q['5h_runs'])} 次)`)
-      : (q['5h_runs'] === 0 ? '$0.00 (满血)' : `$${num(q['5h_usd']).toFixed(2)} (${num(q['5h_runs'])} 次)`)),
+    txt5: !known ? '--' : (q.rate_limited_5h
+      ? `已满 · ${(q.reset_5h_cst || '').split(' ')[1] || ''} 恢复`
+      : (PUBLIC_MODE
+        ? (q['5h_runs'] === 0 ? '满血 (0 次)' : `活跃 (${num(q['5h_runs'])} 次)`)
+        : (q['5h_runs'] === 0 ? '$0.00 (满血)' : `$${num(q['5h_usd']).toFixed(2)} (${num(q['5h_runs'])} 次)`))),
     pct1: clampPct(q['1w_used_pct']),
     short1: known ? `~${q['1w_used_pct']}%` : '--',
     txt1: !known ? '--' : (PUBLIC_MODE
@@ -2330,26 +2337,32 @@ function fmtRemain(ms) {
   if (h > 0) return `${h}h${m}m`;
   return `${m}m`;
 }
+function parseCstTs(s) {
+  const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?\s*([+-]\d{2}:\d{2})/);
+  if (!m) return NaN;
+  return Date.parse(`${m[1]}T${m[2]}:${m[3] || '00'}${m[4]}`);
+}
 function sleepRemain(key, q) {
   const now = Date.now();
   if (key === 'codex' && q && q.reset_cst) {
-    const m = String(q.reset_cst).match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?\s*([+-]\d{2}:\d{2})/);
-    if (m) {
-      const ts = Date.parse(`${m[1]}T${m[2]}:${m[3] || '00'}${m[4]}`);
-      if (Number.isFinite(ts)) return fmtRemain(ts - now);
-    }
+    const ts = parseCstTs(q.reset_cst);
+    if (Number.isFinite(ts)) return { kind: '1w', text: fmtRemain(ts - now) };
   }
   if (key === 'claude') {
+    if (q && q.reset_5h_cst) {
+      const ts = parseCstTs(q.reset_5h_cst);
+      if (Number.isFinite(ts) && ts > now) return { kind: '5h', text: fmtRemain(ts - now) };
+    }
     // Next Wednesday 02:00 UTC+8
     const bjt = new Date(now + 8 * 3600 * 1000);
-    const dow = bjt.getUTCDay(); // 0=Sun..3=Wed
+    const dow = bjt.getUTCDay();
     let deltaDays = (3 - dow + 7) % 7;
     if (deltaDays === 0 && bjt.getUTCHours() >= 2) deltaDays = 7;
     const targetBjt = Date.UTC(bjt.getUTCFullYear(), bjt.getUTCMonth(), bjt.getUTCDate() + deltaDays, 2, 0, 0);
     const targetUtc = targetBjt - 8 * 3600 * 1000;
-    return fmtRemain(targetUtc - now);
+    return { kind: '1w', text: fmtRemain(targetUtc - now) };
   }
-  return '';
+  return { kind: '', text: '' };
 }
 function drawSleepFx(d, i, n, f) {
   const x = sleeperX(i, n);
@@ -2360,9 +2373,10 @@ function drawSleepFx(d, i, n, f) {
   const q = agentOf(viewData, d.key).quota || {};
   const rem = sleepRemain(d.key, q);
   const dream = d.state === 'sleepy' && num(q.credits_balance) > 0
-    ? (rem ? `💭 剩${rem} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
-    : (rem ? `💭 剩${rem}重置` : '💭 等重置...');
-  const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2);
+    ? (rem.text ? `💭 剩${rem.text} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
+    : (rem.kind === '5h' ? `💭 5h限流 · 剩${rem.text}恢复`
+      : (rem.text ? `💭 剩${rem.text}重置` : '💭 等重置...'));
+  const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2) - (n > 1 && i === 1 ? 26 : 0);
   const l = cx - w / 2;
   R(x + 36, 393, 4, 4, '#fff8ff'); R(x + 41, 383, 6, 6, '#fff8ff');
   R(l + 4, y - 2, w - 8, h + 4, '#8d78c4'); R(l - 2, y + 4, w + 4, h - 8, '#8d78c4'); R(l + 1, y, w - 2, h, '#8d78c4');
@@ -2561,7 +2575,7 @@ const BUBBLE = {
 };
 function drawBubble(text, boxX, tipX, bottom, style) {
   const [bg, edge, ink] = BUBBLE[style];
-  const s = fitText(text, 206, 11), w = Math.round(textW(s, 11)) + 18, h = 21;
+  const s = fitText(text, 268, 11), w = Math.round(textW(s, 11)) + 18, h = 21;
   const x = Math.round(Math.max(5, Math.min(VW - w - 5, boxX - w / 2))), y = Math.round(bottom - h - 7);
   const tip = Math.max(x + 8, Math.min(x + w - 8, tipX));
   R(x + 2, y - 2, w - 4, h + 4, edge); R(x - 2, y + 2, w + 4, h - 4, edge); R(x, y, w, h, edge);
