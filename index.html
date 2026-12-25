@@ -276,7 +276,7 @@
   </header>
 
   <main class="stage" id="stage">
-    <canvas id="office" width="1120" height="560" role="img" aria-label="像素风科研办公室实景，所有可点击区域均可通过底部快捷栏打开"></canvas>
+    <canvas id="office" width="1380" height="560" role="img" aria-label="像素风科研办公室实景，所有可点击区域均可通过底部快捷栏打开"></canvas>
   </main>
 
   <nav class="dock" aria-label="办公室快捷入口">
@@ -996,7 +996,7 @@ async function openRun(runId) {
 // ==================== PIXEL ENGINE ====================
 // The scene is authored on a 1120x560 logical grid. The backing store matches the
 // real device pixels and R() snaps every edge, so blocks and text stay crisp.
-const VW = 1120, VH = 560, WALL = 204, DY = 352;
+const VW = 1380, VH = 560, WALL = 204, DY = 352;
 const canvas = $('office');
 const mainCtx = canvas.getContext('2d');
 const bgCanvas = document.createElement('canvas');
@@ -1345,17 +1345,75 @@ function paintRoom() {
   for (let x = 62; x < 706; x += 34) { R(x + 4, 462, 8, 6, '#e3b872'); R(x + 6, 460, 4, 10, '#e3b872'); }
   for (let y = 438; y < 492; y += 6) { R(31, y, 5, 3, '#e3b872'); R(726, y, 5, 3, '#e3b872'); }
 
-  // Lounge rug
-  R(800, 456, 316, 92, '#43356b');
-  R(806, 462, 304, 80, '#574689');
-  R(814, 470, 288, 64, '#4b3b79');
-  for (let x = 824; x < 1096; x += 24) { R(x, 474, 4, 4, '#a594dd'); R(x + 12, 526, 4, 4, '#a594dd'); }
+  // Pet corner soft carpet below the server room (x: 846..1112)
+  R(854, 366, 248, 158, '#3f5a4f');
+  R(860, 372, 236, 146, '#507264');
+  R(868, 380, 220, 130, '#466659');
+  for (let x = 878; x < 1084; x += 24) { R(x, 384, 4, 4, '#9ad1b9'); R(x + 12, 502, 4, 4, '#9ad1b9'); }
 
-  // Cat bed next to the warm racks
-  R(772, 344, 62, 8, 'rgba(40,20,10,.25)');
-  R(774, 328, 58, 20, '#4a6fa0');
-  R(778, 324, 50, 6, '#6b93c7');
-  R(780, 332, 46, 11, '#c9d9ee');
+  // 🐱 Cat Nest (left of pet corner) + mini scratching post & fish toy
+  R(862, 412, 22, 6, 'rgba(30,20,15,.3)');
+  R(869, 364, 8, 50, '#c89d6c'); R(863, 408, 20, 6, '#96643b'); R(862, 360, 22, 6, '#e894b2');
+  R(882, 366, 2, 14, '#e5d4b3'); R(878, 380, 10, 5, '#63b3ed'); R(888, 381, 3, 3, '#63b3ed');
+  // Plush pink cat cushion bed centered at (910, 444)
+  R(880, 456, 62, 8, 'rgba(20,15,20,.3)');
+  R(882, 430, 58, 28, '#c96a8d'); R(880, 434, 62, 20, '#e894b2');
+  R(888, 434, 46, 18, '#fff1f5'); R(890, 438, 42, 12, '#fde2eb');
+  // Milk saucer + nameplate
+  R(944, 450, 14, 7, '#ffffff'); R(946, 451, 10, 4, '#dbeafe');
+  R(886, 468, 48, 14, '#1b2036'); T('🐱 猫窝', 910, 475, 9.5, '#ffd3ea');
+
+  // 🐶 Dog House & Bed (right of pet corner) centered at (1030, 444)
+  R(984, 458, 92, 8, 'rgba(20,15,20,.32)');
+  // Pitched wooden doghouse roof & cozy wall
+  R(988, 402, 84, 58, '#8a5a36'); R(992, 406, 76, 52, '#a8713f');
+  R(982, 396, 96, 8, '#c4513f'); R(990, 388, 80, 8, '#d9644f'); R(1002, 381, 56, 7, '#e87a64');
+  // Arched dark interior + comfy teal-cream cushion
+  R(1000, 412, 60, 46, '#2b2024'); R(1006, 406, 48, 8, '#2b2024');
+  R(1002, 436, 56, 22, '#2d8a7b'); R(1006, 440, 48, 15, '#d7f3ec');
+  // Dog bone bowl + nameplate
+  R(968, 449, 16, 9, '#3b82f6'); R(970, 446, 12, 4, '#fffaf0');
+  R(1006, 468, 48, 14, '#1b2036'); T('🐶 狗窝', 1030, 475, 9.5, '#a7f3d0');
+
+  // Independent full-height Bedroom wing (x: 1112..1380, y: 0..560)
+  paintBedroomBg();
+}
+
+function paintBedroomBg() {
+  // Bedroom wallpaper (warm lavender-cream)
+  R(1122, 0, 258, 146, '#393259');
+  for (let x = 1126; x < 1378; x += 22) R(x, 8, 10, 120, '#413965');
+  R(1122, 0, 258, 8, '#62558f');
+  R(1122, 122, 258, 22, '#6b4731'); R(1122, 122, 258, 3, '#a8713f');
+  R(1122, 144, 258, 6, '#3c281d');
+  // Bedroom wood floor + cozy carpet
+  R(1122, 150, 258, 410, '#8d5f3c');
+  for (let y = 150; y < 560; y += 20) R(1122, y + 19, 258, 1, '#6f482b');
+  R(1134, 162, 236, 384, '#43356b');
+  R(1140, 168, 224, 372, '#534284');
+  R(1148, 176, 208, 356, '#483973');
+  for (let x = 1156; x < 1352; x += 24) { R(x, 180, 4, 4, '#a594dd'); R(x + 12, 524, 4, 4, '#a594dd'); }
+
+  // Small arched starry night window inside bedroom
+  R(1140, 18, 66, 70, '#8a5a36');
+  R(1144, 22, 58, 62, '#131b3a');
+  R(1152, 30, 14, 14, '#ffe58a'); R(1156, 30, 10, 10, '#131b3a');
+  R(1182, 34, 3, 3, '#fff'); R(1174, 48, 2, 2, '#fde68a'); R(1190, 56, 3, 3, '#fff');
+  R(1144, 52, 58, 3, '#8a5a36'); R(1171, 22, 4, 62, '#8a5a36');
+  // Bedroom doorplate backing
+  R(1218, 28, 144, 34, '#0d0a1c');
+  R(1220, 30, 140, 30, '#1b1335');
+  // Small shelf + alarm clock under sign
+  R(1238, 86, 102, 5, '#a8713f');
+  R(1254, 72, 16, 14, '#e86a62'); R(1257, 75, 10, 8, '#fffaf0'); R(1253, 69, 5, 4, '#ffd166'); R(1266, 69, 5, 4, '#ffd166');
+  R(1292, 74, 32, 12, '#63b3ed'); R(1298, 70, 20, 4, '#90cdf4');
+
+  // Insulated wall separating Server Room & Pet Corner from Bedroom (with lower doorway arch)
+  R(1112, 0, 12, 444, '#5a3820'); R(1114, 0, 4, 444, '#8a5a36');
+  R(1112, 536, 12, 24, '#5a3820');
+  R(1110, 442, 16, 8, '#c08a55');
+  // Soft bedroom doorway curtain
+  R(1124, 450, 8, 84, '#7d55b8'); R(1126, 450, 3, 80, '#a584e0');
 }
 
 // Project archive: trophy on top, nameplate, three shelves of binders, cupboard.
@@ -1503,11 +1561,11 @@ const RACK_LED = {
   gpu: { trim: '#ffd166', text: '#6ee7b7', on: ['#34d399', '#ffd166', '#10e08a'], off: '#14463a' },
 };
 function paintServerRoom() {
-  R(846, 0, 274, 262, '#151d35');
-  for (let y = 16; y < 210; y += 24) R(846, y, 274, 1, '#1e2948');
-  R(846, 210, 274, 52, '#26304f');
-  for (let x = 846; x < VW; x += 26) R(x, 210, 1, 52, '#364268');
-  R(846, 234, 274, 1, '#364268');
+  R(846, 0, 266, 262, '#151d35');
+  for (let y = 16; y < 210; y += 24) R(846, y, 266, 1, '#1e2948');
+  R(846, 210, 266, 52, '#26304f');
+  for (let x = 846; x < 1112; x += 26) R(x, 210, 1, 52, '#364268');
+  R(846, 234, 266, 1, '#364268');
   for (const { kind, x } of RACKS) {
     const trim = RACK_LED[kind].trim;
     R(x - 9, 11, 116, 24, '#0a0f1f');                  // header plaque
@@ -1524,22 +1582,15 @@ function paintServerRoom() {
       if (kind === 'cpu') for (let v = 0; v < 9; v++) R(x + 36 + v * 4, y + 5, 2, 13, '#2f3b5f');
     }
   }
-  // Mini bedroom back wall & wooden doorway trim below the server room glass
-  R(836, 262, 284, 68, '#4a3d66');
-  R(836, 262, 284, 4, '#c0966b');
-  for (let x = 844; x < 1112; x += 28) R(x, 268, 2, 56, 'rgba(255,240,210,.06)');
-  R(836, 322, 284, 8, '#754b2d');
-  R(836, 322, 284, 2, '#a8713f');
-  R(836, 330, 284, 10, 'rgba(25,15,40,.32)');
-  // Cozy bedroom wooden partition post & curtain fringe on left entrance
-  R(822, 322, 14, 238, '#5a3820'); R(824, 322, 4, 238, '#8a5a36');
-  R(836, 330, 12, 92, '#7d55b8'); R(838, 330, 4, 88, '#9d76d8');
-  // Mini framed moon picture on bedroom wall
-  R(854, 274, 24, 24, '#a8713f'); R(856, 276, 20, 20, '#1e2749');
-  R(862, 280, 7, 7, '#ffe58a'); R(865, 280, 5, 5, '#1e2749'); R(871, 290, 2, 2, '#fff');
-  // Bedroom nameplate backing
-  R(906, 271, 152, 34, '#0d0a1c');
-  R(908, 273, 148, 30, '#1b1335');
+  // Pet Corner back wall below the server room glass (x: 846..1112)
+  R(846, 262, 266, 68, '#6b4731');
+  R(846, 262, 266, 4, '#a5775a');
+  for (let x = 854; x < 1106; x += 44) R(x, 272, 34, 48, '#5d3c29');
+  R(846, 324, 266, 6, '#3c281d');
+  R(846, 330, 266, 10, 'rgba(40,20,10,.3)');
+  // Pet corner wooden nameplate
+  R(922, 274, 116, 26, '#3b2414'); R(924, 276, 112, 22, '#f4e4c1');
+  T('🐾 宠物角', 980, 287, 12, '#4a2f0c');
 }
 
 // ==================== WINDOW: STANFORD ⇄ USTC ====================
@@ -1847,26 +1898,25 @@ function drawServers(kinds, f) {
     if (running) for (let i = 0; i < 3; i++) R(x - 9 + (f * 1.2 + i * 38) % 109, 40, 7, 3, led.on[i]);
   });
 
-  // Glass partition
-  R(846, 8, 274, 254, 'rgba(150,205,255,.06)');
+  // Glass partition (server room x: 846..1112)
+  R(846, 8, 266, 254, 'rgba(150,205,255,.06)');
   for (let i = 0; i < 30; i++) {
     R(890 - i * 1.4, 10 + i * 8.4, 12, 9, 'rgba(255,255,255,.05)');
-    R(1090 - i * 1.4, 10 + i * 8.4, 22, 9, 'rgba(255,255,255,.045)');
+    R(1082 - i * 1.4, 10 + i * 8.4, 20, 9, 'rgba(255,255,255,.045)');
   }
   R(838, 0, 9, 330, '#98a6c4'); R(838, 0, 2, 330, '#d3dcec');
-  R(846, 0, 274, 6, '#98a6c4'); R(846, 258, 274, 4, '#98a6c4');
+  R(846, 0, 266, 6, '#98a6c4'); R(846, 258, 266, 4, '#98a6c4');
   R(980, 6, 5, 252, '#98a6c4'); R(980, 6, 1, 252, '#d3dcec');
   R(988, 134, 3, 22, '#d3dcec');
 }
 function drawNeonSign(f) {
   const on = f % 230 > 5 && f % 230 !== 11;
   const c = on ? '#ffd166' : '#806938';
-  R(908, 273, 148, 2, c); R(908, 301, 148, 2, c); R(908, 273, 2, 30, c); R(1054, 273, 2, 30, c);
-  if (on) { R(900, 266, 164, 44, 'rgba(255,209,102,.08)'); }
-  // Tiny glowing moon icon on left
-  R(922, 282, 8, 8, on ? '#ffe58a' : '#807040'); R(925, 282, 6, 6, '#1b1335');
-  T('卧 室', 980, 289, 17, on ? '#fff1c9' : '#9c8b68');
-  T('z', 1030, 292, 10, on ? '#8fd0ff' : '#4d6a86'); T('Z', 1039, 285, 13, on ? '#8fd0ff' : '#4d6a86');
+  R(1220, 30, 140, 2, c); R(1220, 58, 140, 2, c); R(1220, 30, 2, 30, c); R(1358, 30, 2, 30, c);
+  if (on) { R(1214, 24, 152, 42, 'rgba(255,209,102,.08)'); }
+  R(1234, 39, 8, 8, on ? '#ffe58a' : '#807040'); R(1237, 39, 6, 6, '#1b1335');
+  T('卧 室', 1288, 46, 17, on ? '#fff1c9' : '#9c8b68');
+  T('z', 1334, 49, 10, on ? '#8fd0ff' : '#4d6a86'); T('Z', 1343, 42, 13, on ? '#8fd0ff' : '#4d6a86');
 }
 
 // ==================== DESKS & CHARACTERS ====================
@@ -2300,57 +2350,76 @@ function drawPuffs(now) {
   }
 }
 
-// ==================== MINI BEDROOM ====================
-const SX = 846, SW = 236;
-function drawSofa(sleepers, f) {
-  // Warm floor shadow under bed
-  R(SX - 8, 482, SW + 16, 12, 'rgba(20,10,40,.42)');
-  // Wooden headboard with carved slats & gold finials
-  R(SX - 6, 382, SW + 12, 8, '#c08a55');
-  R(SX - 8, 376, 10, 10, '#ffd166'); R(SX + SW - 2, 376, 10, 10, '#ffd166');
-  R(SX - 4, 390, SW + 8, 48, '#7a4d2c');
-  for (let i = 0; i < 4; i++) R(SX + 10 + i * 56, 396, 46, 32, '#8f5d38');
-  // Crisp mattress & cozy duvet
-  R(SX - 2, 430, SW + 4, 34, '#f8fafc'); R(SX - 2, 430, SW + 4, 4, '#ffffff');
-  R(SX - 2, 444, SW + 4, 22, '#6f5bb5'); R(SX - 2, 444, SW + 4, 4, '#9a86de');
-  for (let x = SX + 14; x < SX + SW - 10; x += 28) R(x, 450, 2, 14, 'rgba(255,255,255,.16)');
-  // Wooden bed frame & footboard
-  R(SX - 6, 464, SW + 12, 20, '#6b4226'); R(SX - 6, 464, SW + 12, 3, '#a8713f');
-  R(SX - 4, 484, 12, 8, '#4b2f1c'); R(SX + SW - 8, 484, 12, 8, '#4b2f1c');
-  // Bedside slippers on the bedroom rug
-  R(SX + 18, 496, 12, 6, '#f4a261'); R(SX + 34, 496, 12, 6, '#f4a261');
-  if (sleepers.length < 2) {       // plush pillow on unused side
-    const c = SX + 174;
-    R(c, 412, 46, 22, '#ffffff'); R(c + 2, 410, 42, 24, '#f8fafc'); R(c + 2, 428, 42, 4, '#d5ddea');
-  }
-  if (!sleepers.length) {
-    // Two neatly arranged pillows & folded quilt when bed is empty
-    R(SX + 18, 412, 54, 22, '#ffffff'); R(SX + 18, 429, 54, 5, '#d5ddea');
-    R(SX + 86, 412, 54, 22, '#ffffff'); R(SX + 86, 429, 54, 5, '#d5ddea');
+// ==================== SPACIOUS 2-BED BEDROOM ====================
+const BEDS = {
+  claude: { x: 1152, y: 210, w: 170, quilt: '#e08a1e', quiltHi: '#ffd58a', quiltLo: '#a85f0c', label: 'Claude 的床', slip: '#f59e0b' },
+  codex:  { x: 1152, y: 408, w: 170, quilt: '#0f9f72', quiltHi: '#86efc5', quiltLo: '#08694b', label: 'Codex 的床',  slip: '#34d399' },
+};
+function bedOf(key) { return BEDS[key] || BEDS.claude; }
+function drawSingleBed(bed, sleeper, f, night) {
+  const { x, y, w } = bed;
+  // Shadow
+  R(x - 6, y + 66, w + 12, 10, 'rgba(20,10,40,.42)');
+  // Wooden headboard with brass finials
+  R(x - 6, y - 16, w + 12, 7, '#c08a55');
+  R(x - 8, y - 22, 9, 9, '#ffd166'); R(x + w - 1, y - 22, 9, 9, '#ffd166');
+  R(x - 4, y - 9, w + 8, 36, '#7a4d2c');
+  for (let i = 0; i < 3; i++) R(x + 8 + i * 54, y - 4, 46, 24, '#8f5d38');
+  // Crisp mattress & themed duvet
+  R(x - 2, y + 20, w + 4, 30, '#f8fafc'); R(x - 2, y + 20, w + 4, 4, '#ffffff');
+  R(x - 2, y + 32, w + 4, 20, bed.quilt); R(x - 2, y + 32, w + 4, 4, bed.quiltHi);
+  for (let gx = x + 14; gx < x + w - 10; gx += 26) R(gx, y + 38, 2, 12, 'rgba(255,255,255,.2)');
+  // Wooden bed frame & legs
+  R(x - 6, y + 50, w + 12, 16, '#6b4226'); R(x - 6, y + 50, w + 12, 3, '#a8713f');
+  R(x - 4, y + 66, 10, 7, '#4b2f1c'); R(x + w - 6, y + 66, 10, 7, '#4b2f1c');
+  // Bedside slippers
+  R(x + 16, y + 78, 12, 6, bed.slip); R(x + 32, y + 78, 12, 6, bed.slip);
+  // Nightstand + bedside lamp to the right of each bed
+  const lx = x + w + 14;
+  R(lx, y + 36, 26, 5, '#a8713f'); R(lx + 2, y + 41, 4, 28, '#754b2d'); R(lx + 20, y + 41, 4, 28, '#754b2d'); R(lx + 4, y + 54, 18, 3, '#754b2d');
+  R(lx + 11, y + 14, 4, 20, '#e3b872'); R(lx + 6, y + 33, 14, 3, '#e3b872');
+  R(lx + 6, y - 6, 14, 6, '#ffe9a8'); R(lx + 3, y, 20, 8, '#ffdf85'); R(lx, y + 8, 26, 8, '#ffd166');
+  const glow = (night || !!sleeper) ? 0.095 : 0.045;
+  R(lx - 14, y - 14, 52, 54, `rgba(255,220,130,${glow})`);
+
+  if (!sleeper) {
+    // Neat plump pillow when empty
+    R(x + 14, y + 6, 48, 20, '#ffffff'); R(x + 14, y + 21, 48, 5, '#d5ddea');
+    R(x + 38, y + 52, 94, 13, '#1b2036');
+    T(bed.label, x + 85, y + 59, 9.5, '#cbd5e1');
   }
 }
-function sleeperX(i, n) { return n === 1 ? SX + 30 : SX + 8 + i * ((SW - 16) / n); }
+function drawSofa(sleepers, f, night) {
+  const byKey = {};
+  sleepers.forEach(d => { byKey[d.key] = d; });
+  drawSingleBed(BEDS.claude, byKey.claude || null, f, night);
+  drawSingleBed(BEDS.codex, byKey.codex || null, f, night);
+}
 function drawSleeper(d, i, n, f) {
-  const x = sleeperX(i, n), pal = LOOK[d.key].pal, b = Math.floor((f + i * 19) / 32) % 2;
-  const len = Math.max(26, Math.min(92, (SW - 16) / n - 46));
-  R(x + 2, 416, 46, 24, '#ffffff'); R(x, 419, 50, 18, '#ffffff'); R(x + 2, 435, 46, 4, '#cfd8e6');
-  drawHead(d.key, x, 402 + b, 3, { closed: true });
-  // Curled body under a patterned blanket
-  const bx = x + 38, top = 413 - b;
+  const bed = bedOf(d.key), x = bed.x + 10, y = bed.y;
+  const pal = LOOK[d.key].pal, b = Math.floor((f + i * 19) / 32) % 2;
+  const len = 96;
+  // Fluffy pillow
+  R(x + 2, y + 6, 46, 22, '#ffffff'); R(x, y + 9, 50, 16, '#ffffff'); R(x + 2, y + 23, 46, 4, '#cfd8e6');
+  drawHead(d.key, x, y - 8 + b, 3, { closed: true });
+  // Curled body tucked under themed patterned blanket
+  const bx = x + 38, top = y + 3 - b;
   R(bx + 10, top, len - 18, 4, pal.c);
   R(bx + 4, top + 3, len - 6, 7, pal.C);
-  R(bx, top + 8, len, 456 - top - 8, pal.C);
-  R(bx, top + 8, 5, 456 - top - 8, pal.c);
+  R(bx, top + 8, len, (y + 44) - top - 8, pal.C);
+  R(bx, top + 8, 5, (y + 44) - top - 8, pal.c);
   for (let k = 0; k * 16 + 12 < len - 6; k++) {
-    R(bx + 12 + k * 16, top + 13, 5, 5, pal.c); R(bx + 18 + k * 16 > bx + len - 6 ? bx + len - 9 : bx + 18 + k * 16, top + 26, 5, 5, pal.d);
+    R(bx + 12 + k * 16, top + 13, 5, 5, pal.c);
+    R(Math.min(bx + len - 9, bx + 18 + k * 16), top + 25, 5, 5, pal.d);
   }
-  R(bx, 453, len, 4, pal.d);
-  R(bx - 2, 434 - b, 9, 6, pal.S);
-  R(x + 4, 468, 92, 14, '#1b2036');
+  R(bx, y + 41, len, 4, pal.d);
+  R(bx - 2, y + 23 - b, 9, 6, pal.S);
+  // Nameplate on footboard
+  R(bed.x + 36, y + 52, 98, 13, '#1b2036');
   const q0 = agentOf(viewData, d.key).quota || {};
   const is5hNap = d.key === 'claude' && (q0.rate_limited_5h || (q0.reset_5h_cst && parseCstTs(q0.reset_5h_cst) > Date.now()));
   const sleepTag = is5hNap ? '补觉中' : '睡眠中';
-  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${sleepTag}`, x + 50, 475, 9.5, '#ffffff');
+  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${sleepTag}`, bed.x + 85, y + 59, 9.5, '#ffffff');
 }
 function fmtRemain(ms) {
   if (!Number.isFinite(ms) || ms <= 0) return '即将';
@@ -2395,10 +2464,10 @@ function sleepRemain(key, q) {
   return { kind: '', exact: false, text: '' };
 }
 function drawSleepFx(d, i, n, f) {
-  const x = sleeperX(i, n);
+  const bed = bedOf(d.key), x = bed.x + 12, by = bed.y;
   for (let k = 0; k < 3; k++) {
     const t = ((f + k * 34 + i * 17) % 102) / 102;
-    T(k % 2 ? 'z' : 'Z', x + 4 - t * 12 + Math.sin(t * 7) * 3, 400 - t * 50, 10 + t * 7, `rgba(214,226,255,${(1 - t).toFixed(2)})`);
+    T(k % 2 ? 'z' : 'Z', x + 4 - t * 10 + Math.sin(t * 7) * 3, by - 12 - t * 40, 10 + t * 6, `rgba(214,226,255,${(1 - t).toFixed(2)})`);
   }
   const q = agentOf(viewData, d.key).quota || {};
   const rem = sleepRemain(d.key, q);
@@ -2407,27 +2476,15 @@ function drawSleepFx(d, i, n, f) {
     ? (rem.text ? `💭 1w睡眠 · ${pref}${rem.text} · ⚡${q.credits_balance}cr` : `💭 1w睡眠 · ⚡${q.credits_balance}cr`)
     : (rem.kind === '5h' ? `💭 5h补觉 · ${pref}${rem.text}恢复`
       : (rem.text ? `💭 1w睡眠 · ${pref}${rem.text}重置` : '💭 睡眠等重置...'));
-  const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2) - (n > 1 && i === 1 ? 26 : 0);
+  const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(bed.x + 92, VW - w / 2 - 6), y = by - 58 + Math.round(Math.sin(f / 22 + i) * 2);
   const l = cx - w / 2;
-  R(x + 36, 393, 4, 4, '#fff8ff'); R(x + 41, 383, 6, 6, '#fff8ff');
+  R(x + 36, by - 17, 4, 4, '#fff8ff'); R(x + 41, by - 27, 6, 6, '#fff8ff');
   R(l + 4, y - 2, w - 8, h + 4, '#8d78c4'); R(l - 2, y + 4, w + 4, h - 8, '#8d78c4'); R(l + 1, y, w - 2, h, '#8d78c4');
   R(l + 6, y, w - 12, h, '#fff8ff'); R(l, y + 6, w, h - 12, '#fff8ff'); R(l + 3, y + 2, w - 6, h - 4, '#fff8ff');
   T(dream, cx, y + h / 2 + 1, 10.5, '#4b2f7a');
 }
-function drawLamp(f, dim) {
-  R(1090, 446, 26, 5, '#a8713f'); R(1092, 451, 4, 34, '#754b2d'); R(1110, 451, 4, 34, '#754b2d'); R(1094, 466, 18, 3, '#754b2d');
-  R(1101, 422, 4, 22, '#e3b872'); R(1096, 443, 14, 3, '#e3b872');
-  R(1096, 400, 14, 6, '#ffe9a8'); R(1093, 406, 20, 8, '#ffdf85'); R(1090, 414, 26, 9, '#ffd166');
-  const a = dim ? 0.1 : 0.055;
-  R(1078, 392, 42, 50, `rgba(255,220,130,${a})`); R(1062, 380, 58, 78, `rgba(255,220,130,${a})`); R(1040, 368, 80, 106, `rgba(255,220,130,${a * 0.7})`);
-}
-function drawCoffeeTable() {
-  R(918, 532, 92, 8, 'rgba(20,10,40,.4)');
-  R(922, 518, 6, 18, '#5a3820'); R(998, 518, 6, 18, '#5a3820');
-  R(914, 508, 98, 10, '#c08a55'); R(914, 508, 98, 3, '#dba970'); R(914, 516, 98, 2, '#8a5a36');
-  R(930, 503, 30, 5, '#4f7fd0'); R(932, 499, 26, 4, '#f6f0de'); R(931, 498, 28, 2, '#d9574a');
-  R(980, 498, 10, 10, '#ffffff'); R(990, 500, 3, 5, '#d5ddea');
-}
+function drawLamp() {}
+function drawCoffeeTable() {}
 
 // ==================== SUNNY RECLINER ====================
 const RX = 172, RY = 252;
@@ -2492,7 +2549,7 @@ function drawCactus(x, y) {
   R(x - 11, y - 18, 22, 18, '#c4623f'); R(x - 13, y - 21, 26, 5, '#d9774f');
 }
 
-const CAT_PATH = [[803, 340], [760, 424], [700, 542], [420, 550], [112, 540]];
+const CAT_PATH = [[910, 446], [858, 516], [700, 542], [420, 550], [112, 540]];
 const CAT_SPEED = 45, CAT_NAP_S = 34, CAT_SIT_S = 17, CAT_STRETCH_S = 5;
 const CAT_WALK_S = pathLen(CAT_PATH) / CAT_SPEED;
 const CAT_CYCLE = CAT_NAP_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_STRETCH_S;
@@ -2506,14 +2563,14 @@ function catVisit(now) {
 function catPose(t) {
   const SPEED = CAT_SPEED, walk = CAT_WALK_S, NAP = CAT_NAP_S, SIT = CAT_SIT_S;
   let q = (t + 6) % CAT_CYCLE;
-  if (q < NAP) return { x: 803, y: 342, pose: 'nap' };
+  if (q < NAP) return { x: 910, y: 446, pose: 'nap' };
   q -= NAP;
   if (q < walk) return { ...along(CAT_PATH, q * SPEED), pose: 'walk' };
   q -= walk;
   if (q < SIT) return { x: 112, y: 540, pose: 'sit' };
   q -= SIT;
   if (q < walk) return { ...along(CAT_PATH.slice().reverse(), q * SPEED), pose: 'walk' };
-  return { x: 803, y: 342, pose: 'sit' };
+  return { x: 910, y: 446, pose: 'sit' };
 }
 function drawCat(c, f) {
   const x = Math.round(c.x), y = Math.round(c.y);
@@ -2535,12 +2592,13 @@ function drawCat(c, f) {
 // trot over to the cat whenever the cat is about to settle by the big plant.
 const DOG_LANE = { back: 277, front: 520 }, DOG_SPEED = 64;
 const DOG_PLACES = {
-  sun: { x: 141, y: 258, lane: 'back', nap: 0.75 },
+  bed: { x: 1030, y: 452, lane: 'front', nap: 0.9 },
+  sun: { x: 141, y: 258, lane: 'back', nap: 0.65 },
   rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.45 },
   rugRight: { x: 610, y: 514, lane: 'front', nap: 0.35 },
   cat: { x: 74, y: 541, lane: 'front', nap: 0 },
 };
-const DOG = { mode: 'nap', place: 'sun', x: 141, y: 258, until: 14, face: 1, path: null, start: 0 };
+const DOG = { mode: 'nap', place: 'bed', x: 1030, y: 452, until: 16, face: 1, path: null, start: 0 };
 const DOG_SAY = ['🐶 汪！三维水道网格检查了吗？', '🐶 摇尾巴求摸头', '🐶 汪汪！别忘跑 smoke test！'];
 let dogUntil = 0, dogTaps = 0;
 
@@ -2671,10 +2729,12 @@ function drawOffice(now) {
   addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
   addHit('coffee', 688, 138, 140, 88, '点击做一杯咖啡');
   addHit('board', 688, 16, 140, 118, `点击查看全部工单公告栏 (${runs.length})`);
-  addHit('slurm', 850, 8, 266, 250, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
-  addHit('cpu', 850, 8, 128, 250, `点击查看 CPU 任务 (${kinds.cpu.length})`);
-  addHit('gpu', 987, 8, 129, 250, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('lounge', 826, 264, 290, 290, '点击进入卧室（查看额度与兜底指挥台）');
+  addHit('slurm', 846, 8, 266, 250, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
+  addHit('cpu', 846, 8, 134, 250, `点击查看 CPU 任务 (${kinds.cpu.length})`);
+  addHit('gpu', 985, 8, 127, 250, `点击查看 GPU 任务 (${kinds.gpu.length})`);
+  addHit('cat', 862, 360, 96, 122, '🐱 猫窝 · 点击摸摸小猫');
+  addHit('dog', 968, 380, 112, 104, '🐶 狗窝 · 点击摸摸小狗');
+  addHit('lounge', 1120, 8, 256, 544, '点击进入卧室（查看额度与兜底指挥台）');
 
   const lounger = reclinedKey();
   addHit('recliner', RX - 4, RY - 54, 122, 58, lounger ? `${LOOK[lounger].name} 正在躺椅上放松` : '点击看看躺椅');
@@ -2687,9 +2747,8 @@ function drawOffice(now) {
     { z: 553, draw: () => drawMonstera(32, 553, f) },
     { z: 540, draw: drawCoffeeTable },
     { z: 486, draw: () => {
-      drawSofa(sleepers, f);
+      drawSofa(sleepers, f, night);
       sleepers.forEach((d, i) => drawSleeper(d, i, sleepers.length, f));
-      drawLamp(f, night || sleepers.length > 0);
     } },
   ];
   const labels = [], walkers = [], said = [];
@@ -2745,10 +2804,10 @@ function drawOffice(now) {
     }
   });
   sleepers.forEach((d, i) => {
-    const n = sleepers.length;
-    addHit(d.key, sleeperX(i, n) - 2, 400, Math.min(136, (SW - 16) / n - 2), 84,
+    const bed = bedOf(d.key);
+    addHit(d.key, bed.x - 4, bed.y - 16, bed.w + 8, 86,
       d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : d.key === 'claude' ? '点击查看 Claude 额度与研发工单' : '点击查看 Antigravity 总控台与兜底策略');
-    labels.push(() => drawSleepFx(d, i, n, f));
+    labels.push(() => drawSleepFx(d, i, sleepers.length, f));
   });
 
   const cat = catPose(now);
