@@ -1,13 +1,13 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:16:59 +08:00",
+  "timestamp_cst": "2026-12-25 15:18:41 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
-    "mode": "CODEX_FAILOVER",
-    "label": "Claude 休眠 · Codex 接管双岗",
+    "mode": "ALL_SLEEPING",
+    "label": "Claude 补觉 & Codex 主池睡眠 · Antigravity 全接管（Codex 剩 10.76cr 应急）",
     "active_workers": [
-      "codex"
+      "antigravity"
     ]
   },
   "agents": {
