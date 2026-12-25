@@ -377,6 +377,58 @@ function buildViewData() {
   return d;
 }
 
+const prevRunsById = new Map();
+let runsBootstrapped = false;
+const REAL_COURIER_QUEUE = { antigravity: [], claude: [], codex: [] };
+const REAL_COURIER_ACTIVE = { antigravity: null, claude: null, codex: null };
+
+function queueRealCourier(ev) {
+  const q = REAL_COURIER_QUEUE[ev.from];
+  if (!q || q.length >= 4) return;
+  q.push(ev);
+}
+
+function detectRealCouriers(data) {
+  const runs = runsOfData(data);
+  if (!runsBootstrapped) {
+    runs.forEach(r => prevRunsById.set(r.run_id, r.status));
+    runsBootstrapped = true;
+    return;
+  }
+  for (const r of runs) {
+    const prev = prevRunsById.get(r.run_id);
+    const worker = String(r.mode || '').startsWith('claude-') ? 'claude'
+      : (String(r.mode || '').startsWith('codex-') ? 'codex' : null);
+    if (!worker) continue;
+
+    // 1. Brand-new running ticket -> Antigravity dispatches to worker
+    if (r.status === 'running' && prev !== 'running') {
+      queueRealCourier({
+        from: 'antigravity', to: worker,
+        carryText: r.mode === 'claude-plan' ? '📋 派规划单' : (r.mode.includes('review') || r.mode.includes('critic') ? '🔍 派审稿单' : '📦 派新工单'),
+        handText: '📋 请接单！', spark: '#ffe58a', style: 'working',
+      });
+    }
+    // 2. Previously running ticket just finished -> worker delivers report to Antigravity
+    else if (prev === 'running' && r.status !== 'running') {
+      if (r.verdict === 'Go') {
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: '✅ 审稿通过', handText: '✅ GO! 交卷', spark: '#34d399', style: 'working' });
+      } else if (r.verdict === 'Fix-First') {
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: '⚠️ 发现问题', handText: '⚠️ Fix-First!', spark: '#f87171', style: 'away' });
+        if (worker === 'codex' && !isAsleep(agentOf(data, 'claude'))) {
+          queueRealCourier({ from: 'codex', to: 'claude', carryText: '🔧 送去返工', handText: '🔧 修一下再交!', spark: '#fbbf24', style: 'away' });
+        }
+      } else if (r.status === 'failed' || (r.exit_code && String(r.exit_code) !== '0')) {
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: '❌ 汇报报错', handText: '❌ 出错啦!', spark: '#f87171', style: 'away' });
+      } else {
+        queueRealCourier({ from: worker, to: 'antigravity', carryText: '📄 送交成果', handText: '✅ 交卷啦!', spark: '#6ee7b7', style: 'working' });
+      }
+    }
+  }
+  prevRunsById.clear();
+  runs.forEach(r => prevRunsById.set(r.run_id, r.status));
+}
+
 async function fetchState() {
   if (fetching) return;
   fetching = true;
@@ -389,11 +441,15 @@ async function fetchState() {
       lastMeta = { ssh_connected: true, public_mode: true, next_refresh_in_sec: REFRESH_SEC };
       fetchFailed = false;
       realState = json.data || json;
+      detectRealCouriers(realState);
       countdown = REFRESH_SEC;
     } else {
       lastMeta = json;
       fetchFailed = false;
-      if (json.data) realState = json.data;
+      if (json.data) {
+        realState = json.data;
+        detectRealCouriers(realState);
+      }
       countdown = json.next_refresh_in_sec || REFRESH_SEC;
     }
   } catch (e) {
@@ -1930,9 +1986,47 @@ function drawWalker(key, p, f) {
     R(px - 4, py + 5, 5, 6, LOOK[key].pal.S); R(px + 13, py + 5, 5, 6, LOOK[key].pal.S);
   }
 }
-// Working agents leave the desk now and then to hand over a paper packet.
-// `t` counts from the moment work started, so everyone begins at the desk typing.
+function buildCourierPath(fromKey, toKey) {
+  const me = DESKS.find(d => d.key === fromKey);
+  const goal = DESKS.find(d => d.key === toKey);
+  if (!me || !goal || fromKey === toKey) return null;
+  const gap = me.x < goal.x ? (me.x + DESK_W + 35) : (me.x - 35);
+  const dropX = me.x < goal.x ? (goal.x + 24) : (goal.x + DESK_W - 24);
+  return { goal, path: [[seatX(me), DY + 2], [gap, DY + 2], [gap, 476], [dropX, 476]] };
+}
+
+function realCourierPose(key, now) {
+  if (previewMode !== 'live' || calm.matches) return null;
+  let act = REAL_COURIER_ACTIVE[key];
+  if (!act && REAL_COURIER_QUEUE[key].length) {
+    const ev = REAL_COURIER_QUEUE[key].shift();
+    const built = buildCourierPath(ev.from, ev.to);
+    if (built) {
+      act = { ...ev, goal: built.goal, path: built.path, len: pathLen(built.path), start: now };
+      REAL_COURIER_ACTIVE[key] = act;
+    }
+  }
+  if (!act) return null;
+  const SPEED = 105, HAND = 1.8;
+  const dur = act.len / SPEED;
+  const q = now - act.start;
+  if (q < dur) {
+    return { ...along(act.path, q * SPEED), carry: true, courier: true, carryText: act.carryText, style: act.style };
+  }
+  const drop = act.path[act.path.length - 1];
+  if (q < dur + HAND) {
+    return { x: drop[0], y: drop[1], dir: 0, still: true, handing: (q - dur) / HAND, goal: act.goal, courier: true, handText: act.handText, spark: act.spark, style: act.style };
+  }
+  if (q < 2 * dur + HAND) {
+    return { ...along(act.path.slice().reverse(), (q - dur - HAND) * SPEED), courier: true, returnText: '🏃 回工位', style: act.style };
+  }
+  REAL_COURIER_ACTIVE[key] = null;
+  return null;
+}
+
+// Preview-only periodic courier animation (live mode uses realCourierPose driven by real runs)
 function courierPose(key, t) {
+  if (previewMode === 'live') return null;
   let targets = [];
   if (key === 'antigravity') targets = ['claude', 'codex'].filter(k => !isAsleep(agentOf(viewData, k)));
   else if (key === 'claude' && agentOf(viewData, 'codex').state === 'working') targets = ['codex'];
@@ -1941,27 +2035,26 @@ function courierPose(key, t) {
   const tt = t + (key === 'claude' ? -5 : 4);      // stagger the two couriers
   const q = tt % CYCLE - SIT;
   if (q < 0) return null;
-  const me = DESKS.find(d => d.key === key);
-  const goal = DESKS.find(d => d.key === targets[Math.floor(tt / CYCLE) % targets.length]);
-  const gap = me.x + DESK_W + 35;
-  const path = [[seatX(me), DY + 2], [gap, DY + 2], [gap, 476], [goal.x + (key === 'claude' ? 62 : 24), 476]];
-  const dur = pathLen(path) / SPEED;
-  if (q < dur) return { ...along(path, q * SPEED), carry: true };
-  const drop = path[path.length - 1];
-  if (q < dur + HAND) return { x: drop[0], y: drop[1], dir: 0, still: true, handing: (q - dur) / HAND, goal };
-  if (q < 2 * dur + HAND) return along(path.slice().reverse(), (q - dur - HAND) * SPEED);
+  const built = buildCourierPath(key, targets[Math.floor(tt / CYCLE) % targets.length]);
+  if (!built) return null;
+  const dur = pathLen(built.path) / SPEED;
+  if (q < dur) return { ...along(built.path, q * SPEED), carry: true, courier: true };
+  const drop = built.path[built.path.length - 1];
+  if (q < dur + HAND) return { x: drop[0], y: drop[1], dir: 0, still: true, handing: (q - dur) / HAND, goal: built.goal, courier: true };
+  if (q < 2 * dur + HAND) return { ...along(built.path.slice().reverse(), (q - dur - HAND) * SPEED), courier: true };
   return null;
 }
 function drawHandover(p, f) {
   const u = Math.min(1, p.handing * 1.5);
   const x = p.x + (seatX(p.goal) - p.x) * u, y = 430 + (DY - 430) * u - Math.sin(u * Math.PI) * 26;
+  const spark = p.spark || '#ffe58a';
   if (u < 1) {
     R(x - 11, y - 11, 24, 23, 'rgba(255,236,140,.3)');
     R(x - 6, y - 6, 13, 12, '#fffbe6'); R(x - 3, y - 3, 7, 1, '#8a7a4a'); R(x - 3, y, 7, 1, '#8a7a4a');
   } else {
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, r = 8 + (f % 12) * 2;
-      R(x + Math.cos(a) * r, y - 6 + Math.sin(a) * r, 3, 3, i % 2 ? '#ffe58a' : '#ffffff');
+      R(x + Math.cos(a) * r, y - 6 + Math.sin(a) * r, 3, 3, i % 2 ? spark : '#ffffff');
     }
   }
 }
@@ -2143,6 +2236,10 @@ function lifePose(key, now) {
     L.state = state;
     L.since = now;
     sitDown(L, key, now + 2 + Math.random() * 6);
+  }
+  if (state !== 'asleep') {
+    const rc = realCourierPose(key, now);
+    if (rc) { L.pose = rc; return L.pose; }
   }
   if (state === 'working') L.pose = courierPose(key, now - L.since);
   else if (state === 'idle' && viewData && !calm.matches) L.pose = strollPose(key, L, now);
@@ -2579,16 +2676,17 @@ function drawOffice(now) {
       if (!reclined) ents.push({ z: pose.y, draw: () => drawWalker(d.key, pose, f) });
       walkers.push({ key: d.key, pose, tip, box: reclined ? [RX - 6, RY - 60, 92, 62] : [pose.x - 24, pose.y - 68, 48, 70] });
       labels.push(() => {
-        if (!working) {
+        if (!pose.courier && !working) {
           if (!pose.say) return;
           if (reclined) sayAt(pose.say, RX + 20, RY - 62);
           else sayAt(pose.say, pose.x, pose.y - 68 - (pose.spot.lift || 0));
           return;
         }
         if (pose.handing !== undefined) drawHandover(pose, f);
-        const txt = pose.handing !== undefined ? '✅ 请接单！'
-          : pose.carry ? (d.key === 'claude' ? '📝 送去审稿' : '📦 派单中') : '🏃 回工位';
-        drawBubble(txt, pose.x, pose.x, pose.y - 68, 'working');
+        const txt = pose.handing !== undefined ? (pose.handText || '✅ 请接单！')
+          : pose.carry ? (pose.carryText || (d.key === 'claude' ? '📝 送去审稿' : '📦 派单中'))
+          : (pose.returnText || '🏃 回工位');
+        drawBubble(txt, pose.x, pose.x, pose.y - 68, pose.style || 'working');
       });
     } else if (asleep) {
       labels.push(() => drawBubble('去沙发睡觉了 →', d.x + 96, seatX(d), DY - 38, 'away'));
