@@ -1440,12 +1440,10 @@ function paintRoom() {
   R(887, 292, 38, 15, '#fff1f5'); R(889, 296, 34, 10, '#fde2eb');
   R(883, 325, 46, 13, '#1b2036'); T('🐱 猫窝', 906, 332, 9, '#ffd3ea');
 
-  // 🐟 Cat Feeding Mat right next to Cat Nest (x: 936..972, y: 298..322)
+  // 🐟 Cat Feeding Mat right next to Cat Nest (x: 936..972, y: 298..322; kibble drawn dynamically!)
   R(936, 298, 36, 24, '#f7d6c1'); R(938, 300, 32, 20, '#fce6d6');
-  // Cat kibble bowl (pink rim + heaped brown kibble + tiny fish highlight)
   R(942, 313, 18, 4, 'rgba(30,20,15,.25)');
-  R(942, 306, 18, 9, '#e86f9a'); R(944, 305, 14, 4, '#ffacc7');
-  R(945, 303, 12, 4, '#9a5b2c'); R(947, 302, 8, 2, '#c88044'); R(950, 303, 3, 2, '#fde68a');
+  R(942, 306, 18, 9, '#e86f9a'); R(944, 305, 14, 4, '#ffacc7'); R(945, 306, 12, 3, '#c85a82');
   // Cat water dish (sky blue)
   R(962, 308, 8, 7, '#60a5fa'); R(963, 307, 6, 3, '#dbeafe');
 
@@ -1457,12 +1455,10 @@ function paintRoom() {
   R(1004, 296, 36, 18, '#2d8a7b'); R(1008, 300, 28, 11, '#d7f3ec');
   R(999, 325, 46, 13, '#1b2036'); T('🐶 狗窝', 1022, 332, 9, '#a7f3d0');
 
-  // 🦴 Dog Feeding Mat right next to Dog House (x: 1058..1096, y: 298..324)
+  // 🦴 Dog Feeding Mat right next to Dog House (x: 1058..1096, y: 298..324; kibble drawn dynamically!)
   R(1058, 298, 38, 26, '#c8e4f5'); R(1060, 300, 34, 22, '#e0f1fc');
-  // Dog kibble bowl (deep blue bowl + heaped dog food + tiny white bone badge)
   R(1063, 314, 20, 4, 'rgba(30,20,15,.25)');
-  R(1063, 305, 20, 11, '#2563eb'); R(1065, 304, 16, 4, '#60a5fa');
-  R(1066, 301, 14, 5, '#8a4c22'); R(1068, 300, 10, 3, '#b86c36');
+  R(1063, 305, 20, 11, '#2563eb'); R(1065, 304, 16, 4, '#60a5fa'); R(1066, 305, 14, 3, '#1d4ed8');
   R(1070, 310, 6, 2, '#fffaf0'); R(1069, 309, 2, 4, '#fffaf0'); R(1075, 309, 2, 4, '#fffaf0');
   // Dog water bowl
   R(1085, 308, 9, 8, '#38bdf8'); R(1086, 307, 7, 3, '#e0f2fe');
@@ -2293,8 +2289,10 @@ const SPOTS = [
   ...[720, 768, 814].map((x, i) => ({ act: 'coffee', faceBack: true, lift: 36, brew: i === 0, back: upToBack(x, 240) })),
   ...[500, 556, 612].map(x => ({ act: 'board', faceBack: true, say: ['🧠 琢磨流程', '🌊 推敲三维浊积水道'], back: upToBack(x, 250) })),
   { act: 'board', faceBack: true, say: ['📋 看看工单'], back: upToBack(668, 246) },
-  { act: 'cat', dir: 1, back: [[862, 316], [842, 316], [842, LANE.back]] },
-  { act: 'cat', dir: -1, front: [[154, 540], [154, LANE.front]] },
+  { act: 'cat', dir: 1, place: 'bed', back: [[862, 316], [842, 316], [842, LANE.back]] },
+  { act: 'cat', dir: -1, place: 'plant', front: [[154, 540], [154, LANE.front]] },
+  { act: 'cat', dir: -1, place: 'rugMid', front: [[512, 514], [512, LANE.front]] },
+  { act: 'cat', dir: 1, place: 'sun', back: [[216, 266], [216, LANE.back]] },
   { act: 'recline', back: upToBack(222, 258) },          // single spot, so one lounger at a time
   { act: 'dog', dir: 1, place: 'bed', front: [[980, 326], [818, 326], [818, LANE.front]] },
   { act: 'dog', dir: -1, place: 'sun', back: [[182, 264], [182, LANE.back]] },
@@ -2344,17 +2342,9 @@ function chooseSpot(L, now) {
 }
 function anyoneAsleep() { return DESKS.some(d => isAsleep(agentOf(viewData, d.key))); }
 function spotOpen(L, s, now) {
-  if (s.act === 'cat') return catWaits(L, s, now);
-  if (s.act === 'dog') return DOG.mode !== 'walk' && DOG.place === s.place;
+  if (s.act === 'cat') return CAT.mode !== 'walk' && CAT.mode !== 'eat' && CAT.place === s.place;
+  if (s.act === 'dog') return DOG.mode !== 'walk' && DOG.mode !== 'eat' && DOG.place === s.place;
   return s.act !== 'care' || anyoneAsleep();
-}
-// The cat keeps its own timetable: only go if it will still be sitting there.
-function catWaits(L, s, now) {
-  const eta = now + pathLen(routeTo(L.at, s)) / STROLL;
-  return [eta, eta + 7].every(t => {
-    const c = catPose(t);
-    return c.pose !== 'walk' && Math.abs(c.x - spotXY(s)[0]) < 70;
-  });
 }
 function sitDown(L, key, until) {
   Object.assign(L, { mode: 'desk', until, at: HOME[key], spot: null, mug: false });
@@ -2362,7 +2352,8 @@ function sitDown(L, key, until) {
 function walkTo(L, place, spot, now) {
   L.path = routeTo(L.at, place);
   Object.assign(L, { mode: 'walk', start: now, length: pathLen(L.path), at: place, spot });
-  // The dog waits for whoever is coming to pet it.
+  // Both pets wait when someone is walking over to pet them.
+  if (spot && spot.act === 'cat') CAT.until = Math.max(CAT.until, now + L.length / STROLL + 8);
   if (spot && spot.act === 'dog') DOG.until = Math.max(DOG.until, now + L.length / STROLL + 8);
 }
 function arrive(L, now) {
@@ -2372,7 +2363,8 @@ function arrive(L, now) {
   L.until = now + min + Math.random() * extra;
   L.line = Math.floor(Math.random() * 60);
   L.lastAct = act;
-  if (act === 'dog' && DOG.place === L.spot.place && DOG.mode === 'nap') DOG.mode = 'sit';
+  if (act === 'cat' && CAT.place === L.spot.place && CAT.mode === 'nap' && !bjtNow().isNight) CAT.mode = 'sit';
+  if (act === 'dog' && DOG.place === L.spot.place && DOG.mode === 'nap' && !bjtNow().isNight) DOG.mode = 'sit';
   // A chat ends when the encounter says so, or at once if it was called off meanwhile.
   if (act === 'chat') L.until = meet && meet.sides.includes(L.spot) ? Infinity : now;
 }
@@ -2800,125 +2792,248 @@ function drawCactus(x, y) {
   R(x - 11, y - 18, 22, 18, '#c4623f'); R(x - 13, y - 21, 26, 5, '#d9774f');
 }
 
-const CAT_NEST = [906, 306], CAT_EAT_PT = [934, 314];
-const CAT_PATH = [CAT_EAT_PT, [824, 314], [760, 424], [700, 542], [420, 550], [112, 540]];
-const CAT_SPEED = 45, CAT_NAP_S = 20, CAT_EAT_S = 11, CAT_SIT_S = 15, CAT_STRETCH_S = 4;
-const CAT_HOP_S = pathLen([CAT_NEST, CAT_EAT_PT]) / CAT_SPEED;
-const CAT_WALK_S = pathLen(CAT_PATH) / CAT_SPEED;
-const CAT_CYCLE = CAT_NAP_S + CAT_HOP_S + CAT_EAT_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_HOP_S + CAT_STRETCH_S;
-let catUntil = 0, catFeedUntil = 0, catEatForceUntil = 0;
-// When the cat next sits by the big plant; `from` is in the past if it is there already.
-function catVisit(now) {
-  const q = (now + 6) % CAT_CYCLE, sit = CAT_NAP_S + CAT_HOP_S + CAT_EAT_S + CAT_WALK_S;
-  const from = now + sit - q + (q > sit + CAT_SIT_S ? CAT_CYCLE : 0);
-  return { from, to: from + CAT_SIT_S };
+// ==================== PET SCHEDULE (BEIJING TIME UTC+8) ====================
+// Night sleep (22:00–10:00 BJT): sleep in their own nests.
+// Daytime (10:00–22:00 BJT): roam/play/sit outside nests, with rare floor catnaps outside nests.
+// Eating: ONLY when user clicks their bowl to refill! Hourly :00 hungry reminders during daytime.
+function bjtNow() {
+  const d = new Date(Date.now() + 8 * 3600 * 1000);
+  const h = d.getUTCHours(), m = d.getUTCMinutes();
+  const key = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}-${h}`;
+  return { h, m, key, isNight: h >= 22 || h < 10 };
 }
-function catPose(t) {
-  if (t < catEatForceUntil) return { x: CAT_EAT_PT[0], y: CAT_EAT_PT[1], pose: 'eat' };
-  const SPEED = CAT_SPEED, walk = CAT_WALK_S;
-  let q = (t + 6) % CAT_CYCLE;
-  if (q < CAT_NAP_S) return { x: CAT_NEST[0], y: CAT_NEST[1], pose: 'nap' };
-  q -= CAT_NAP_S;
-  if (q < CAT_HOP_S) return { ...along([CAT_NEST, CAT_EAT_PT], q * SPEED), pose: 'walk' };
-  q -= CAT_HOP_S;
-  if (q < CAT_EAT_S) return { x: CAT_EAT_PT[0], y: CAT_EAT_PT[1], pose: 'eat' };
-  q -= CAT_EAT_S;
-  if (q < walk) return { ...along(CAT_PATH, q * SPEED), pose: 'walk' };
-  q -= walk;
-  if (q < CAT_SIT_S) return { x: 112, y: 540, pose: 'sit' };
-  q -= CAT_SIT_S;
-  if (q < walk) return { ...along(CAT_PATH.slice().reverse(), q * SPEED), pose: 'walk' };
-  q -= walk;
-  if (q < CAT_HOP_S) return { ...along([CAT_EAT_PT, CAT_NEST], q * SPEED), pose: 'walk' };
-  return { x: CAT_NEST[0], y: CAT_NEST[1], pose: 'sit' };
+const PET_CAT_FED_KEY = 'buyu-pet-cat-fed-hour';
+const PET_DOG_FED_KEY = 'buyu-pet-dog-fed-hour';
+let catFedHour = '', dogFedHour = '';
+try {
+  catFedHour = localStorage.getItem(PET_CAT_FED_KEY) || '';
+  dogFedHour = localStorage.getItem(PET_DOG_FED_KEY) || '';
+} catch {}
+
+const PET_LANE = { back: 277, front: 520 };
+function petRoute(places, curX, curY, fromKey, toKey) {
+  const a = places[fromKey], b = places[toKey];
+  if ((fromKey === 'bed' && toKey === 'eat') || (fromKey === 'eat' && toKey === 'bed')) {
+    return [[curX, curY], [b.x, b.y]];
+  }
+  const ya = PET_LANE[a.lane], yb = PET_LANE[b.lane];
+  const mid = [[curX, ya]];
+  if (a.lane !== b.lane) {
+    const detour = c => Math.abs(curX - c) + Math.abs(b.x - c);
+    const c = CROSSINGS.reduce((m, n) => (detour(n) < detour(m) ? n : m));
+    mid.push([c, ya], [c, yb]);
+  }
+  return [[curX, curY], ...mid, [b.x, yb], [b.x, b.y]];
 }
-function drawCat(c, f) {
-  const x = Math.round(c.x), y = Math.round(c.y);
-  if (c.pose === 'nap') {
+
+const CAT_SPEED = 48;
+const CAT_PLACES = {
+  bed:    { x: 906, y: 306, lane: 'back',  nap: 0 },     // night sleep bed
+  eat:    { x: 934, y: 314, lane: 'back',  nap: 0, eat: true },
+  sun:    { x: 258, y: 262, lane: 'back',  nap: 0.16 },  // rare outdoor nap
+  rugMid: { x: 472, y: 514, lane: 'front', nap: 0.12 },  // rare outdoor nap
+  plant:  { x: 112, y: 540, lane: 'front', nap: 0.14 },  // rare outdoor nap
+};
+const _initBjt = bjtNow();
+const CAT = {
+  mode: _initBjt.isNight ? 'nap' : 'sit',
+  place: _initBjt.isNight ? 'bed' : 'plant',
+  x: _initBjt.isNight ? CAT_PLACES.bed.x : CAT_PLACES.plant.x,
+  y: _initBjt.isNight ? CAT_PLACES.bed.y : CAT_PLACES.plant.y,
+  until: 9, face: 1, path: null, start: 0, bowlFull: false,
+};
+let catUntil = 0, catFeedUntil = 0;
+
+function catGo(now, forceTo) {
+  const bjt = bjtNow();
+  const to = forceTo || (bjt.isNight
+    ? 'bed'
+    : pick(['sun', 'rugMid', 'plant'].filter(p => p !== CAT.place)));
+  Object.assign(CAT, { mode: 'walk', path: petRoute(CAT_PLACES, CAT.x, CAT.y, CAT.place, to), start: now, place: to });
+}
+function feedCat(now) {
+  const bjt = bjtNow();
+  catFedHour = bjt.key;
+  try { localStorage.setItem(PET_CAT_FED_KEY, catFedHour); } catch {}
+  CAT.bowlFull = true;
+  catFeedUntil = now + 3.2;
+  if (CAT.place === 'eat' && CAT.mode !== 'walk') {
+    CAT.mode = 'eat';
+    CAT.until = now + 12;
+  } else {
+    catGo(now, 'eat');
+  }
+}
+function updateCat(now) {
+  const bjt = bjtNow();
+  if (calm.matches) {
+    const p = bjt.isNight ? CAT_PLACES.bed : CAT_PLACES.plant;
+    Object.assign(CAT, { mode: bjt.isNight ? 'nap' : 'sit', place: bjt.isNight ? 'bed' : 'plant', x: p.x, y: p.y, face: 1, until: now + 2 });
+    return;
+  }
+  if (CAT.mode !== 'walk') {
+    if (CAT.mode === 'eat') {
+      if (now >= CAT.until) {
+        CAT.bowlFull = false;
+        catGo(now, bjt.isNight ? 'bed' : undefined);
+      }
+      return;
+    }
+    if (bjt.isNight && CAT.place !== 'bed') { catGo(now, 'bed'); return; }
+    if (bjt.isNight && CAT.place === 'bed') { CAT.mode = 'nap'; CAT.until = now + 10; return; }
+    if (!bjt.isNight && CAT.place === 'bed') { catGo(now); return; }
+    if (now >= CAT.until) catGo(now);
+    return;
+  }
+  const dist = (now - CAT.start) * CAT_SPEED, p = along(CAT.path, dist);
+  CAT.x = p.x; CAT.y = p.y;
+  if (p.dir) CAT.face = p.dir;
+  if (dist < pathLen(CAT.path)) return;
+  if (CAT.place === 'eat') {
+    CAT.mode = 'eat';
+    CAT.until = now + 12;
+    CAT.face = 1;
+    return;
+  }
+  if (bjt.isNight && CAT.place === 'bed') {
+    CAT.mode = 'nap';
+    CAT.until = now + 20;
+    CAT.face = 1;
+    return;
+  }
+  // Daytime outside nest: mostly alert/sitting, rare short floor catnap
+  const nap = Math.random() < (CAT_PLACES[CAT.place].nap || 0);
+  CAT.mode = nap ? 'nap' : 'sit';
+  CAT.until = now + (nap ? 7 + Math.random() * 4 : 9 + Math.random() * 6);
+  CAT.face = 1;
+}
+function drawCat(f) {
+  const x = Math.round(CAT.x), y = Math.round(CAT.y);
+  if (CAT.mode === 'nap') {
     const b = Math.floor(f / 30) % 2;
     spr(CAT_NAP, x - 21, y - 21 - b, 3, CAT_PAL);
     R(x - 21, y - 1, 42, 1, 'rgba(40,20,10,.3)');
-  } else if (c.pose === 'eat') {
+  } else if (CAT.mode === 'eat') {
     const bite = Math.floor(f / 9) % 2;
     R(x - 18, y - 2, 38, 4, 'rgba(40,20,10,.32)');
     spr(CAT_EAT[bite], x - 24, y - 27, 3, CAT_PAL);
-    // Tiny bouncing kibble crumbs while munching!
     if (f % 18 < 9) {
       const t = (f % 18) / 9;
       R(x + 15 + t * 5, y - 12 - Math.sin(t * Math.PI) * 7, 2, 2, '#fde68a');
       R(x + 19 - t * 4, y - 10 - Math.sin(t * Math.PI) * 5, 2, 2, '#c88044');
     }
-  } else if (c.pose === 'sit') {
+  } else if (CAT.mode === 'sit') {
     R(x - 12, y - 2, 26, 4, 'rgba(40,20,10,.35)');
     spr(CAT_SIT, x - 15, y - 30, 3, CAT_PAL);
     if (f % 100 < 6) R(x - 6, y - 21, 12, 3, CAT_PAL.K);
   } else {
     R(x - 20, y - 2, 42, 4, 'rgba(40,20,10,.35)');
-    spr(CAT_WALK[Math.floor(f / 6) % 2], x - 24, y - 27, 3, CAT_PAL, c.dir < 0);
+    spr(CAT_WALK[Math.floor(f / 6) % 2], x - 24, y - 27, 3, CAT_PAL, CAT.face < 0);
   }
 }
 
-// The dog picks its own next stop: a nap in its doghouse, eating at its bowl right beside the house,
-// sunbathing by the recliner, sitting below the rug, or trotting over to the cat.
-const DOG_LANE = { back: 277, front: 520 }, DOG_SPEED = 64;
+const DOG_SPEED = 64;
 const DOG_PLACES = {
-  bed: { x: 1022, y: 310, lane: 'back', nap: 0.85 },
-  eat: { x: 1052, y: 318, lane: 'back', nap: 0, eat: true },
-  sun: { x: 141, y: 258, lane: 'back', nap: 0.6 },
-  rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.4 },
-  rugRight: { x: 610, y: 514, lane: 'front', nap: 0.3 },
-  cat: { x: 74, y: 541, lane: 'front', nap: 0 },
+  bed:      { x: 1022, y: 310, lane: 'back',  nap: 0 },     // night sleep doghouse
+  eat:      { x: 1052, y: 318, lane: 'back',  nap: 0, eat: true },
+  sun:      { x: 141,  y: 258, lane: 'back',  nap: 0.16 },  // rare outdoor nap
+  rugLeft:  { x: 330,  y: 514, lane: 'front', nap: 0.12 },  // rare outdoor nap
+  rugRight: { x: 610,  y: 514, lane: 'front', nap: 0.12 },  // rare outdoor nap
+  cat:      { x: 74,   y: 541, lane: 'front', nap: 0 },
 };
-const DOG = { mode: 'nap', place: 'bed', x: 1022, y: 310, until: 10, face: 1, path: null, start: 0 };
+const DOG = {
+  mode: _initBjt.isNight ? 'nap' : 'sit',
+  place: _initBjt.isNight ? 'bed' : 'rugLeft',
+  x: _initBjt.isNight ? DOG_PLACES.bed.x : DOG_PLACES.rugLeft.x,
+  y: _initBjt.isNight ? DOG_PLACES.bed.y : DOG_PLACES.rugLeft.y,
+  until: 11, face: 1, path: null, start: 0, bowlFull: false,
+};
 const DOG_SAY = ['🐶 汪！三维水道网格检查了吗？', '🐶 摇尾巴求摸头', '🐶 汪汪！别忘跑 smoke test！'];
 let dogUntil = 0, dogTaps = 0, dogFeedUntil = 0;
 
-function dogRoute(to) {
-  const a = DOG_PLACES[DOG.place], b = DOG_PLACES[to], ya = DOG_LANE[a.lane], yb = DOG_LANE[b.lane];
-  if ((DOG.place === 'bed' && to === 'eat') || (DOG.place === 'eat' && to === 'bed')) {
-    return [[a.x, a.y], [b.x, b.y]];
-  }
-  const mid = [[a.x, ya]];
-  if (a.lane !== b.lane) {
-    const detour = c => Math.abs(a.x - c) + Math.abs(b.x - c);
-    const c = CROSSINGS.reduce((m, n) => (detour(n) < detour(m) ? n : m));
-    mid.push([c, ya], [c, yb]);
-  }
-  return [[a.x, a.y], ...mid, [b.x, yb], [b.x, b.y]];
-}
 function dogGo(now, forceTo) {
-  const visit = catVisit(now), eta = now + pathLen(dogRoute('cat')) / DOG_SPEED;
-  const join = !forceTo && DOG.place !== 'cat' && visit.from - now < 20 && eta + 6 < visit.to && Math.random() < 0.8;
-  const to = forceTo || (join ? 'cat'
-    : (DOG.place === 'bed' && Math.random() < 0.65 ? 'eat'
-      : pick(Object.keys(DOG_PLACES).filter(p => p !== 'cat' && p !== DOG.place))));
-  Object.assign(DOG, { mode: 'walk', path: dogRoute(to), start: now, place: to });
+  const bjt = bjtNow();
+  if (forceTo) {
+    Object.assign(DOG, { mode: 'walk', path: petRoute(DOG_PLACES, DOG.x, DOG.y, DOG.place, forceTo), start: now, place: forceTo });
+    return;
+  }
+  if (bjt.isNight) {
+    Object.assign(DOG, { mode: 'walk', path: petRoute(DOG_PLACES, DOG.x, DOG.y, DOG.place, 'bed'), start: now, place: 'bed' });
+    return;
+  }
+  // Daytime: roam between outdoor spots (never auto-eat, never nap in bed); join cat when cat is at plant!
+  const joinCat = DOG.place !== 'cat' && CAT.place === 'plant' && CAT.mode === 'sit' && Math.random() < 0.55;
+  const to = joinCat ? 'cat' : pick(['sun', 'rugLeft', 'rugRight'].filter(p => p !== DOG.place));
+  Object.assign(DOG, { mode: 'walk', path: petRoute(DOG_PLACES, DOG.x, DOG.y, DOG.place, to), start: now, place: to });
+}
+function feedDog(now) {
+  const bjt = bjtNow();
+  dogFedHour = bjt.key;
+  try { localStorage.setItem(PET_DOG_FED_KEY, dogFedHour); } catch {}
+  DOG.bowlFull = true;
+  dogFeedUntil = now + 3.2;
+  if (DOG.place === 'eat' && DOG.mode !== 'walk') {
+    DOG.mode = 'eat';
+    DOG.until = now + 12;
+  } else {
+    dogGo(now, 'eat');
+  }
 }
 function updateDog(now) {
-  if (calm.matches) {                    // reduced motion: sit quietly by the recliner
-    Object.assign(DOG, { mode: 'sit', place: 'sun', x: DOG_PLACES.sun.x, y: DOG_PLACES.sun.y, face: 1, until: now + 2 });
+  const bjt = bjtNow();
+  if (calm.matches) {
+    const p = bjt.isNight ? DOG_PLACES.bed : DOG_PLACES.sun;
+    Object.assign(DOG, { mode: bjt.isNight ? 'nap' : 'sit', place: bjt.isNight ? 'bed' : 'sun', x: p.x, y: p.y, face: 1, until: now + 2 });
     return;
   }
   if (DOG.mode !== 'walk') {
+    if (DOG.mode === 'eat') {
+      if (now >= DOG.until) {
+        DOG.bowlFull = false;
+        dogGo(now, bjt.isNight ? 'bed' : undefined);
+      }
+      return;
+    }
+    if (bjt.isNight && DOG.place !== 'bed') { dogGo(now, 'bed'); return; }
+    if (bjt.isNight && DOG.place === 'bed') { DOG.mode = 'nap'; DOG.until = now + 10; return; }
+    if (!bjt.isNight && DOG.place === 'bed') { dogGo(now); return; }
     if (now >= DOG.until) dogGo(now);
     return;
   }
   const dist = (now - DOG.start) * DOG_SPEED, p = along(DOG.path, dist);
-  DOG.x = p.x;
-  DOG.y = p.y;
+  DOG.x = p.x; DOG.y = p.y;
   if (p.dir) DOG.face = p.dir;
   if (dist < pathLen(DOG.path)) return;
-  if (DOG_PLACES[DOG.place].eat) {
+  if (DOG.place === 'eat') {
     DOG.mode = 'eat';
-    DOG.until = now + 10 + Math.random() * 5;
+    DOG.until = now + 12;
     DOG.face = 1;
     return;
   }
-  const nap = Math.random() < DOG_PLACES[DOG.place].nap;
+  if (bjt.isNight && DOG.place === 'bed') {
+    DOG.mode = 'nap';
+    DOG.until = now + 20;
+    DOG.face = 1;
+    return;
+  }
+  const nap = Math.random() < (DOG_PLACES[DOG.place].nap || 0);
   DOG.mode = nap ? 'nap' : 'sit';
-  DOG.until = now + (nap ? 13 + Math.random() * 7 : 7 + Math.random() * 5);
+  DOG.until = now + (nap ? 7 + Math.random() * 4 : 9 + Math.random() * 6);
   DOG.face = 1;
-  if (DOG.place === 'cat') DOG.until = Math.max(now + 5, catVisit(now).to);
+}
+function drawPetBowls(f, catHungry, dogHungry) {
+  // Cat bowl food mound when full, or pulsing reminder dot when hungry
+  if (CAT.bowlFull) {
+    R(945, 303, 12, 4, '#9a5b2c'); R(947, 302, 8, 2, '#c88044'); R(950, 303, 3, 2, '#fde68a');
+  } else if (catHungry && Math.floor(f / 16) % 2 === 0) {
+    R(949, 297, 4, 5, '#ffd166'); R(950, 303, 2, 2, '#ffd166');
+  }
+  // Dog bowl food mound when full, or pulsing reminder dot when hungry
+  if (DOG.bowlFull) {
+    R(1066, 301, 14, 5, '#8a4c22'); R(1068, 300, 10, 3, '#b86c36');
+  } else if (dogHungry && Math.floor(f / 16) % 2 === 0) {
+    R(1071, 295, 4, 5, '#ffd166'); R(1072, 301, 2, 2, '#ffd166');
+  }
 }
 function drawDog(happy, f) {
   const x = Math.round(DOG.x), y = Math.round(DOG.y), flip = DOG.face < 0;
@@ -2998,6 +3113,10 @@ function drawOffice(now) {
   const fq = calm.matches ? 40 : f;      // frozen frame for ambient motion under reduced motion
   if (now - sceneClockAt > 5) { sceneClock = SCENES[scene].time.format(new Date()); sceneClockAt = now; }
   const phase = skyPhase(), night = phase === 'night';
+  const bjt = bjtNow();
+  const catHungry = !bjt.isNight && !CAT.bowlFull && catFedHour !== bjt.key;
+  const dogHungry = !bjt.isNight && !DOG.bowlFull && dogFedHour !== bjt.key;
+  updateCat(now);
   updateDog(now);
   updateMeet(now);
   const desks = DESKS.map(d => ({ ...d, a: agentOf(viewData, d.key), state: agentOf(viewData, d.key).state, pose: lifePose(d.key, now) }));
@@ -3017,6 +3136,7 @@ function drawOffice(now) {
   drawCoffeeSteam(f, now < brewUntil || desks.some(d => d.pose && d.pose.spot && d.pose.spot.brew));
   drawServers(kinds, f);
   drawNeonSign(f);
+  drawPetBowls(f, catHungry, dogHungry);
   addHit('window', 24, 20, 306, 138, '点击切换窗景 (斯坦福 ⇄ 中科大)');
   addHit('workflow', 452, 20, 222, 136, '点击查看三维浊积水道建模 Workflow 与四段式 SOP');
   addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
@@ -3025,10 +3145,10 @@ function drawOffice(now) {
   addHit('slurm', 846, 8, 266, 194, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
   addHit('cpu', 846, 8, 134, 194, `点击查看 CPU 任务 (${kinds.cpu.length})`);
   addHit('gpu', 985, 8, 127, 194, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('cat', 860, 250, 74, 92, '🐱 猫窝 · 点击摸摸小猫');
-  addHit('cat-bowl', 935, 294, 38, 30, '🐟 猫咪干饭盆 · 点击喂猫粮');
-  addHit('dog', 984, 246, 74, 96, '🐶 狗窝 · 点击摸摸小狗');
-  addHit('dog-bowl', 1058, 294, 40, 32, '🦴 狗狗干饭盆 · 点击喂狗粮');
+  addHit('cat', 860, 250, 74, 92, '🐱 猫窝（22:00–10:00 睡觉）· 点击摸摸小猫');
+  addHit('cat-bowl', 935, 294, 38, 30, catHungry ? '🐟 整点饿啦！点击加满小鱼干' : '🐟 猫咪干饭盆 · 点击加小鱼干');
+  addHit('dog', 984, 246, 74, 96, '🐶 狗窝（22:00–10:00 睡觉）· 点击摸摸小狗');
+  addHit('dog-bowl', 1058, 294, 40, 32, dogHungry ? '🦴 整点饿啦！点击加满狗粮' : '🦴 狗狗干饭盆 · 点击加狗粮');
   addHit('lounge', 854, 394, 248, 150, '🍜 餐厅 (5h 限流干饭区) · 点击查看额度与兜底');
   addHit('lounge', 1120, 8, 256, 544, '🛏️ 卧室 (1w 限流睡眠区) · 点击查看额度与兜底');
 
@@ -3115,21 +3235,21 @@ function drawOffice(now) {
     labels.push(() => drawEatFx(d, i, eaters.length, f));
   });
 
-  const cat = catPose(now);
-  ents.push({ z: cat.y, draw: () => drawCat(cat, f) });
-  addHit('cat', cat.x - 24, cat.y - 30, 48, 32, '点击摸摸猫');
+  ents.push({ z: CAT.y, draw: () => drawCat(f) });
+  addHit('cat', CAT.x - 24, CAT.y - 30, 48, 32, '点击摸摸小猫');
   const visiting = act => walkers.some(w => w.pose.spot && w.pose.spot.act === act);
   const petted = visiting('cat'), dogPetted = visiting('dog');
-  const pals = DOG.place === 'cat' && DOG.mode === 'sit' && cat.pose === 'sit' && cat.x < 200;
+  const pals = DOG.place === 'cat' && DOG.mode === 'sit' && CAT.place === 'plant' && CAT.mode === 'sit';
   ents.push({ z: DOG.y, draw: () => drawDog(now < dogUntil || dogPetted || pals, fq) });
   addHit('dog', DOG.x - 26, DOG.y - 36, 52, 38, '点击摸摸小狗');
   // Added last (front-most on top) so a walking character always wins the click.
   walkers.sort((a, b) => a.pose.y - b.pose.y).forEach(w => addHit(w.key, ...w.box, w.tip));
   labels.push(() => {
     drawPuffs(now);
-    if (now < dogFeedUntil) sayAt('🦴 加满狗粮啦！开炫！', 1076, 294);
+    const hrTag = `${String(bjt.h).padStart(2, '0')}:00`;
+    if (now < dogFeedUntil) sayAt('🦴 加满狗粮啦！冲呀开炫！', 1076, 294);
     else if (now < dogUntil) sayAt(DOG.mode === 'eat' ? '🦴 咔嚓咔嚓真香！汪！' : DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
-    if (now < catFeedUntil) sayAt('🐟 添满小鱼干啦！喵~', 954, 294);
+    if (now < catFeedUntil) sayAt('🐟 添满小鱼干啦！飞奔干饭~', 954, 294);
     if (now < reclinerUntil && !lounger) sayAt(RECLINER_NOTES[reclinerTaps % RECLINER_NOTES.length], RX + 48, RY - 54);
     if (dogPetted) for (let i = 0; i < 2; i++) {
       const t = ((f + i * 22) % 45) / 45;
@@ -3139,22 +3259,26 @@ function drawOffice(now) {
     } else if (DOG.mode === 'nap' && now >= dogUntil) {
       const t = (f % 100) / 100;
       T('z', DOG.x + 22 + t * 6, DOG.y - 22 - t * 18, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
+    } else if (dogHungry && DOG.mode !== 'eat' && now >= dogUntil && now >= dogFeedUntil && (f % 260) < 120) {
+      sayAt(`🦴 ${hrTag}啦！饿饿，点狗碗加粮！`, DOG.x, DOG.y - 36);
     }
     if (pals) {                          // cat and dog side by side
       const t = (f % 60) / 60;
-      T('♥', (DOG.x + cat.x) / 2 + Math.sin(t * 6) * 2, cat.y - 32 - t * 20, 11, `rgba(255,105,145,${(1 - t * t).toFixed(2)})`);
+      T('♥', (DOG.x + CAT.x) / 2 + Math.sin(t * 6) * 2, CAT.y - 32 - t * 20, 11, `rgba(255,105,145,${(1 - t * t).toFixed(2)})`);
     }
     if (now < catUntil || petted) {
-      if (now < catUntil) sayAt(cat.pose === 'nap' ? '呼噜... 猫窝好暖和' : (cat.pose === 'eat' ? '🐟 咔嚓咔嚓吃猫粮！' : '喵~'), cat.x, cat.y - 30);
+      if (now < catUntil) sayAt(CAT.mode === 'nap' ? (CAT.place === 'bed' ? '呼噜... 晚安喵💤' : '晒太阳随地小憩一下~') : (CAT.mode === 'eat' ? '🐟 咔嚓咔嚓吃小鱼干！' : '喵~'), CAT.x, CAT.y - 30);
       for (let i = 0; i < 3; i++) {
         const t = ((f + i * 15) % 45) / 45;
-        T('♥', cat.x - 22 + i * 22, cat.y - 22 - t * 34, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
+        T('♥', CAT.x - 22 + i * 22, CAT.y - 22 - t * 34, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
       }
-    } else if (cat.pose === 'eat' && now >= catFeedUntil) {
-      if (f % 160 < 95) sayAt('🐟 咔嚓咔嚓...', cat.x + 4, cat.y - 28);
-    } else if (cat.pose === 'nap') {
+    } else if (CAT.mode === 'eat' && now >= catFeedUntil) {
+      if (f % 160 < 95) sayAt('🐟 咔嚓咔嚓...', CAT.x + 4, CAT.y - 28);
+    } else if (CAT.mode === 'nap') {
       const t = (f % 100) / 100;
-      T('z', cat.x - 14 - t * 6, cat.y - 24 - t * 20, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
+      T('z', CAT.x - 14 - t * 6, CAT.y - 24 - t * 20, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
+    } else if (catHungry && CAT.mode !== 'eat' && now >= catFeedUntil && ((f + 130) % 260) < 120) {
+      sayAt(`🐟 ${hrTag}啦！饿饿，点猫碗加鱼干~`, CAT.x, CAT.y - 30);
     }
     if (now < brewUntil) drawBubble(`☕ 今日第 ${cups} 杯`, 740, 720, 140, 'cute');
   });
@@ -3188,23 +3312,18 @@ function fitCanvas() {
 // ==================== WIRING ====================
 function activate(id) {
   const now = performance.now() / 1000;
-  if (id === 'cat') catUntil = now + 2.8;
-  else if (id === 'cat-bowl') {
-    catFeedUntil = now + 3.2;
-    catEatForceUntil = now + 10;
+  if (id === 'cat') {
+    catUntil = now + 2.8;
+    if (CAT.mode === 'nap' && !bjtNow().isNight) { CAT.mode = 'sit'; CAT.until = Math.max(CAT.until, now + 5); }
+  } else if (id === 'cat-bowl') {
+    feedCat(now);
   } else if (id === 'coffee') { cups++; brewUntil = now + 3.5; }
   else if (id === 'dog') {
     dogTaps++;
     dogUntil = now + 3.2;
-    if (DOG.mode === 'nap') { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
+    if (DOG.mode === 'nap' && !bjtNow().isNight) { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
   } else if (id === 'dog-bowl') {
-    dogFeedUntil = now + 3.2;
-    if (DOG.place === 'eat' && DOG.mode !== 'walk') {
-      DOG.mode = 'eat';
-      DOG.until = Math.max(DOG.until, now + 10);
-    } else if (DOG.mode !== 'walk') {
-      dogGo(now, 'eat');
-    }
+    feedDog(now);
   } else if (id === 'window') toggleScene();
   else if (id === 'recliner') {
     const key = reclinedKey();

@@ -1,6 +1,6 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:51:13 +08:00",
+  "timestamp_cst": "2026-12-25 15:56:15 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
@@ -23,8 +23,8 @@
       "name": "Claude Code",
       "role": "研发总监 (主程 + 联合规划)",
       "model": "claude-opus-5-6 (high)",
-      "state": "idle",
-      "current_task": "工位待命 / 办公室摸鱼中",
+      "state": "working",
+      "current_task": "正在推进三维浊积水道建模研发任务",
       "quota": {
         "5h_pct": 0.0,
         "5h_runs": 0,
@@ -34,8 +34,8 @@
         "1w_runs": 21,
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
-        "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.7
+        "last_run_cst": "12-25 15:53",
+        "idle_hours": 0.1
       }
     },
     "codex": {
@@ -63,6 +63,16 @@
   "recent_runs": [
     {
       "run_id": "ticket-01",
+      "mode": "claude-exec",
+      "status": "running",
+      "exit_code": "-1",
+      "project": "三维浊积水道建模",
+      "verdict": null,
+      "mtime_cst": "12-25 15:53",
+      "snippet": "核心代码开发与迭代任务（已脱敏）"
+    },
+    {
+      "run_id": "ticket-02",
       "mode": "claude-plan",
       "status": "failed",
       "exit_code": "1",
@@ -72,7 +82,7 @@
       "snippet": "只读架构规划与方案共创（已脱敏）"
     },
     {
-      "run_id": "ticket-02",
+      "run_id": "ticket-03",
       "mode": "claude-plan",
       "status": "ok",
       "exit_code": "0",
@@ -82,7 +92,7 @@
       "snippet": "只读架构规划与方案共创（已脱敏）"
     },
     {
-      "run_id": "ticket-03",
+      "run_id": "ticket-04",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -92,7 +102,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-04",
+      "run_id": "ticket-05",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -102,7 +112,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-05",
+      "run_id": "ticket-06",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -112,7 +122,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-06",
+      "run_id": "ticket-07",
       "mode": "codex-chore",
       "status": "failed",
       "exit_code": "1",
@@ -122,7 +132,7 @@
       "snippet": "自动化脚本、单测与数据整理杂活（已脱敏）"
     },
     {
-      "run_id": "ticket-07",
+      "run_id": "ticket-08",
       "mode": "codex-chore",
       "status": "ok",
       "exit_code": "0",
@@ -132,7 +142,7 @@
       "snippet": "自动化脚本、单测与数据整理杂活（已脱敏）"
     },
     {
-      "run_id": "ticket-08",
+      "run_id": "ticket-09",
       "mode": "codex-review",
       "status": "ok",
       "exit_code": "0",
@@ -142,7 +152,7 @@
       "snippet": "提交前 Pre-flight 独立代码审查（已脱敏）"
     },
     {
-      "run_id": "ticket-09",
+      "run_id": "ticket-10",
       "mode": "codex-chore",
       "status": "ok",
       "exit_code": "0",
@@ -152,7 +162,7 @@
       "snippet": "自动化脚本、单测与数据整理杂活（已脱敏）"
     },
     {
-      "run_id": "ticket-10",
+      "run_id": "ticket-11",
       "mode": "codex-chore",
       "status": "ok",
       "exit_code": "0",
@@ -162,7 +172,7 @@
       "snippet": "自动化脚本、单测与数据整理杂活（已脱敏）"
     },
     {
-      "run_id": "ticket-11",
+      "run_id": "ticket-12",
       "mode": "claude-exec",
       "status": "failed",
       "exit_code": "1",
@@ -172,7 +182,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-12",
+      "run_id": "ticket-13",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -182,7 +192,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-13",
+      "run_id": "ticket-14",
       "mode": "codex-review",
       "status": "ok",
       "exit_code": "0",
@@ -192,7 +202,7 @@
       "snippet": "提交前 Pre-flight 独立代码审查（已脱敏）"
     },
     {
-      "run_id": "ticket-14",
+      "run_id": "ticket-15",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -202,7 +212,7 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-15",
+      "run_id": "ticket-16",
       "mode": "codex-review",
       "status": "ok",
       "exit_code": "0",
@@ -212,7 +222,7 @@
       "snippet": "提交前 Pre-flight 独立代码审查（已脱敏）"
     },
     {
-      "run_id": "ticket-16",
+      "run_id": "ticket-17",
       "mode": "claude-exec",
       "status": "ok",
       "exit_code": "0",
@@ -222,20 +232,10 @@
       "snippet": "核心代码开发与迭代任务（已脱敏）"
     },
     {
-      "run_id": "ticket-17",
+      "run_id": "ticket-18",
       "mode": "claude-plan",
       "status": "ok",
       "exit_code": "0",
-      "project": "AI 工作流研发",
-      "verdict": null,
-      "mtime_cst": "12-24 17:25",
-      "snippet": "只读架构规划与方案共创（已脱敏）"
-    },
-    {
-      "run_id": "ticket-18",
-      "mode": "claude-plan",
-      "status": "stale",
-      "exit_code": "-1",
       "project": "AI 工作流研发",
       "verdict": null,
       "mtime_cst": "12-24 17:25",
@@ -258,11 +258,21 @@
       "exit_code": "-1",
       "project": "AI 工作流研发",
       "verdict": null,
-      "mtime_cst": "12-24 17:24",
+      "mtime_cst": "12-24 17:25",
       "snippet": "只读架构规划与方案共创（已脱敏）"
     },
     {
       "run_id": "ticket-21",
+      "mode": "claude-plan",
+      "status": "stale",
+      "exit_code": "-1",
+      "project": "AI 工作流研发",
+      "verdict": null,
+      "mtime_cst": "12-24 17:24",
+      "snippet": "只读架构规划与方案共创（已脱敏）"
+    },
+    {
+      "run_id": "ticket-22",
       "mode": "codex-critic",
       "status": "ok",
       "exit_code": "0",
@@ -272,7 +282,7 @@
       "snippet": "反方挑刺与实验方案审查（已脱敏）"
     },
     {
-      "run_id": "ticket-22",
+      "run_id": "ticket-23",
       "mode": "claude-plan",
       "status": "ok",
       "exit_code": "0",
@@ -282,7 +292,7 @@
       "snippet": "只读架构规划与方案共创（已脱敏）"
     },
     {
-      "run_id": "ticket-23",
+      "run_id": "ticket-24",
       "mode": "claude-plan",
       "status": "ok",
       "exit_code": "0",
@@ -292,23 +302,13 @@
       "snippet": "只读架构规划与方案共创（已脱敏）"
     },
     {
-      "run_id": "ticket-24",
+      "run_id": "ticket-25",
       "mode": "codex-critic",
       "status": "ok",
       "exit_code": "0",
       "project": "AI 工作流研发",
       "verdict": "Fix-First",
       "mtime_cst": "12-24 17:19",
-      "snippet": "反方挑刺与实验方案审查（已脱敏）"
-    },
-    {
-      "run_id": "ticket-25",
-      "mode": "codex-critic",
-      "status": "ok",
-      "exit_code": "0",
-      "project": "三维浊积水道建模",
-      "verdict": "Fix-First",
-      "mtime_cst": "12-24 17:02",
       "snippet": "反方挑刺与实验方案审查（已脱敏）"
     }
   ]
