@@ -1655,20 +1655,27 @@ function paintCoffeeBar() {
   R(686, 175, 144, 6, '#ece4d6');
   R(686, 181, 144, 2, '#b8ab96');
   for (let i = 0; i < 4; i++) { R(695 + i * 33, 187, 28, 34, '#965a3b'); R(717 + i * 33, 201, 3, 7, '#e3b872'); }
-  // Espresso machine
-  R(700, 142, 40, 33, '#c33d3d');
-  R(700, 142, 40, 4, '#e86a62');
-  R(704, 149, 32, 10, '#2b2f3f');
-  R(707, 152, 4, 4, '#6ee7b7'); R(714, 152, 4, 4, '#ffd166'); R(724, 151, 9, 6, '#dbe3ef');
-  R(706, 161, 28, 12, '#371d1d'); R(717, 160, 6, 4, '#aeb8c8');
-  R(715, 166, 9, 7, '#ffffff'); R(724, 168, 2, 3, '#ffffff');
-  // Cup tower, cookie jar, donuts
-  for (let i = 0; i < 4; i++) { R(746, 169 - i * 6, 12, 5, '#ffffff'); R(746, 172 - i * 6, 12, 2, '#7cc0f2'); }
-  R(764, 155, 18, 20, 'rgba(205,232,248,.8)'); R(765, 151, 16, 4, '#d9574a');
-  R(767, 162, 6, 5, '#b77f3e'); R(774, 165, 6, 5, '#c98f4b'); R(767, 169, 13, 5, '#a86f33');
-  R(788, 172, 34, 3, '#dbe3ef');
-  R(790, 165, 13, 7, '#e58fb0'); R(795, 167, 3, 3, '#c4925a');
-  R(806, 165, 13, 7, '#7a4a2a'); R(811, 167, 3, 3, '#c4925a');
+  // Espresso machine (left)
+  R(696, 142, 40, 33, '#c33d3d');
+  R(696, 142, 40, 4, '#e86a62');
+  R(700, 149, 32, 10, '#2b2f3f');
+  R(703, 152, 4, 4, '#6ee7b7'); R(710, 152, 4, 4, '#ffd166'); R(720, 151, 9, 6, '#dbe3ef');
+  R(702, 161, 28, 12, '#371d1d'); R(713, 160, 6, 4, '#aeb8c8');
+  R(711, 166, 9, 7, '#ffffff'); R(720, 168, 2, 3, '#ffffff');
+  // Cup tower & compact cookie jar (middle)
+  for (let i = 0; i < 4; i++) { R(740, 169 - i * 6, 11, 5, '#ffffff'); R(740, 172 - i * 6, 11, 2, '#7cc0f2'); }
+  R(755, 156, 16, 19, 'rgba(205,232,248,.8)'); R(756, 152, 14, 4, '#d9574a');
+  R(758, 162, 5, 5, '#b77f3e'); R(764, 165, 5, 5, '#c98f4b'); R(758, 169, 11, 5, '#a86f33');
+  // Dual-Hopper Pet Food Dispenser (right: pink cat kibble + blue dog kibble!)
+  R(776, 159, 49, 16, '#dbe3ef'); R(776, 159, 49, 2, '#ffffff');
+  R(780, 165, 18, 9, '#39435f'); R(803, 165, 18, 9, '#39435f'); // dual chutes
+  R(786, 162, 6, 3, '#e86f9a'); R(809, 162, 6, 3, '#2563eb');   // cat/dog buttons
+  // Left transparent hopper: Cat kibble + fish treats
+  R(780, 141, 18, 18, 'rgba(215,240,255,.78)'); R(779, 138, 20, 4, '#e86f9a');
+  R(782, 148, 14, 10, '#9a5b2c'); R(784, 146, 10, 4, '#c88044'); R(788, 150, 4, 3, '#fde68a');
+  // Right transparent hopper: Dog kibble + bone
+  R(803, 141, 18, 18, 'rgba(215,240,255,.78)'); R(802, 138, 20, 4, '#2563eb');
+  R(805, 147, 14, 11, '#8a4c22'); R(807, 145, 10, 4, '#b86c36'); R(809, 151, 5, 2, '#fffaf0');
 }
 
 // One 98 px rack centred in each glass pane; the divider sits at x 980-985.
@@ -1975,14 +1982,22 @@ function drawBulletin(runs, f) {
   });
 }
 let brewUntil = 0, cups = 0;
-function drawCoffeeSteam(f, busy) {
+function drawCoffeeSteam(f, busy, dispensePet) {
   const n = busy ? 9 : 4;
   for (let i = 0; i < n; i++) {
     const t = ((f + i * 60 / n) % 60) / 60;
-    R(716 + Math.sin(t * 6 + i) * 4 + (i % 3) * 2, 138 - t * 28, 3, 4, `rgba(255,255,255,${(0.6 * (1 - t)).toFixed(2)})`);
+    R(712 + Math.sin(t * 6 + i) * 4 + (i % 3) * 2, 138 - t * 28, 3, 4, `rgba(255,255,255,${(0.6 * (1 - t)).toFixed(2)})`);
   }
-  if (busy) R(719, 163, 2, 6, '#5b2f14');
-  R(707, 152, 4, 4, busy && f % 10 < 5 ? '#ffd166' : '#6ee7b7');
+  if (busy) R(715, 163, 2, 6, '#5b2f14');
+  R(703, 152, 4, 4, busy && f % 10 < 5 ? '#ffd166' : '#6ee7b7');
+  // Animated kibble pour when an agent is scooping from the Pet Food Dispenser!
+  if (dispensePet) {
+    const cx = dispensePet === 'cat' ? 787 : 810;
+    const drop = (f % 10) * 0.7;
+    R(cx, 166 + drop, 3, 3, dispensePet === 'cat' ? '#fde68a' : '#c88044');
+    R(cx + 3, 165 + ((f + 5) % 10) * 0.7, 2, 2, '#9a5b2c');
+    R(cx - 1, 162, 6, 3, f % 8 < 4 ? '#ffd166' : (dispensePet === 'cat' ? '#e86f9a' : '#2563eb'));
+  }
 }
 function drawFan(x, y, spin) {
   R(x, y, 15, 15, '#070b16');
@@ -2184,7 +2199,15 @@ function drawWalker(key, p, f) {
       R(hx + (d > 0 ? 11 : -6), hy + 3, 2, 2, '#ff8fb1');
     }
   }
-  if (p.mug && !p.back && !petting) {
+  if (p.petFood && !p.back && !petting) {
+    // Carrying a full scoop/bowl of cat or dog food from the coffee-bar dispenser!
+    const fx = x + 17 + (p.dir || 0) * 10, fy = y + 43;
+    const isCat = p.petFood === 'cat';
+    R(fx - 2, fy + 3, 16, 7, isCat ? '#e86f9a' : '#2563eb');
+    R(fx, fy, 12, 4, isCat ? '#c88044' : '#8a4c22');
+    R(fx + 3, fy - 1, 5, 2, isCat ? '#fde68a' : '#fffaf0');
+    R(fx - 4, fy + 4, 4, 5, LOOK[key].pal.S); R(fx + 12, fy + 4, 4, 5, LOOK[key].pal.S);
+  } else if (p.mug && !p.back && !petting) {
     const mx = x + 19 + (p.dir || 0) * 11, my = y + 44;
     R(mx, my, 9, 9, '#ffffff'); R(mx + 9, my + 2, 3, 4, '#d5ddea'); R(mx, my + 5, 9, 2, `rgb(${LOOK[key].rgb})`);
     R(mx - 3, my + 4, 4, 5, LOOK[key].pal.S);
@@ -2312,41 +2335,92 @@ const RECLINE_SAY = {
   night: ['🌙 躺椅上数星星', '🧋 没事干摸会儿鱼', '🌊 构思三维浊积水道'],
 };
 // Seconds spent at a spot: [minimum, random extra].
-const STAY = { cat: [5, 1.5], dog: [5, 1.5], care: [3, 1.2], recline: [13, 8] };
+const STAY = { cat: [5, 1.5], dog: [5, 1.5], care: [3, 1.2], recline: [13, 8], 'coffee-fetch': [2.4, 0.4], 'feed-pickup': [1.8, 0.2], 'feed-deliver': [1.6, 0.2] };
+const COFFEE_FETCH_SPOT = { act: 'coffee-fetch', faceBack: true, lift: 36, brew: true, say: ['☕ 久违的现磨美式，续命！', '☕ 最久没喝咖啡，终于轮到我啦！'], back: upToBack(716, 240) };
+const FEED_PICKUP_SPOTS = {
+  cat: { act: 'feed-pickup', pet: 'cat', faceBack: true, lift: 36, say: ['🐟 咖啡吧台取小鱼干中...'], back: upToBack(790, 240) },
+  dog: { act: 'feed-pickup', pet: 'dog', faceBack: true, lift: 36, say: ['🦴 咖啡吧台接狗粮中...'], back: upToBack(810, 240) },
+};
+const FEED_DELIVER_SPOTS = {
+  cat: { act: 'feed-deliver', pet: 'cat', faceBack: true, say: ['🐟 倒满小鱼干啦！快吃~'], back: [[950, 344], [950, 366], [842, 366], [842, LANE.back]] },
+  dog: { act: 'feed-deliver', pet: 'dog', faceBack: true, say: ['🦴 狗粮倒满啦！开炫~'], back: [[1072, 344], [1072, 366], [842, 366], [842, LANE.back]] },
+};
 const STROLL = 70;                     // logical px per second
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const LIFE = {};
-DESKS.forEach(d => { LIFE[d.key] = { state: null, since: 0, mode: 'desk', until: 0, at: HOME[d.key], spot: null, lastAct: '', mug: false, pose: null }; });
+DESKS.forEach((d, idx) => { LIFE[d.key] = { state: null, since: 0, mode: 'desk', until: 0, at: HOME[d.key], spot: null, lastAct: '', mug: false, petFood: null, errand: null, lastCoffeeAt: -1000 + idx * 0.1, pose: null }; });
 const PET_REQUEST = { cat: false, dog: false };
+const FEED_REQUEST = { cat: false, dog: false };
+let COFFEE_REQUEST = false;
 let puffs = [];
 
-function dispatchPetRequests(now) {
+function freeIdleForErrand() {
+  return Object.keys(LIFE).filter(k => {
+    const L = LIFE[k], a = agentOf(viewData, k);
+    if (L.state !== 'idle' || a.state === 'working' || isResting(a)) return false;
+    if (L.pose && L.pose.courier) return false;
+    if (L.mode === 'walk' || L.errand) return false;
+    if (L.spot && ['cat', 'dog', 'chat', 'coffee-fetch', 'feed-pickup', 'feed-deliver'].includes(L.spot.act)) return false;
+    return true;
+  });
+}
+
+function dispatchErrands(now) {
   if (!viewData || calm.matches) return;
+
+  // 1. Pet feeding errands: idle agent goes to coffee-bar pet food dispenser -> carries food -> pours into pet bowl
+  for (const pet of ['cat', 'dog']) {
+    if (!FEED_REQUEST[pet]) continue;
+    if (Object.values(LIFE).some(L => L.errand && L.errand.type === 'feed' && L.errand.pet === pet)) {
+      FEED_REQUEST[pet] = false;
+      continue;
+    }
+    const candidates = freeIdleForErrand();
+    if (!candidates.length) continue;
+    const spot = FEED_PICKUP_SPOTS[pet];
+    const [sx, sy] = spotXY(spot);
+    candidates.sort((k1, k2) => {
+      const p1 = spotXY(LIFE[k1].at), p2 = spotXY(LIFE[k2].at);
+      return Math.hypot(p1[0] - sx, p1[1] - sy) - Math.hypot(p2[0] - sx, p2[1] - sy);
+    });
+    const chosen = LIFE[candidates[0]];
+    chosen.errand = { type: 'feed', pet, phase: 'pickup' };
+    chosen.petFood = null;
+    walkTo(chosen, spot, spot, now);
+    FEED_REQUEST[pet] = false;
+  }
+
+  // 2. Coffee pickup errand: send the idle agent who has gone the LONGEST since their last cup of coffee!
+  if (COFFEE_REQUEST) {
+    if (Object.values(LIFE).some(L => L.errand && L.errand.type === 'coffee')) {
+      COFFEE_REQUEST = false;
+    } else {
+      const candidates = freeIdleForErrand();
+      if (candidates.length) {
+        candidates.sort((k1, k2) => LIFE[k1].lastCoffeeAt - LIFE[k2].lastCoffeeAt);
+        const chosen = LIFE[candidates[0]];
+        chosen.errand = { type: 'coffee', phase: 'fetch' };
+        walkTo(chosen, COFFEE_FETCH_SPOT, COFFEE_FETCH_SPOT, now);
+        COFFEE_REQUEST = false;
+      }
+    }
+  }
+
+  // 3. Petting errands: send the closest available idle agent to pet the clicked cat/dog once
   for (const pet of ['cat', 'dog']) {
     if (!PET_REQUEST[pet]) continue;
-    // Already being petted or an agent is already on the way -> deduplicate and clear
     if (Object.values(LIFE).some(L => L.spot && L.spot.act === pet)) {
       PET_REQUEST[pet] = false;
       continue;
     }
     const petObj = pet === 'cat' ? CAT : DOG;
-    // Wait if the pet is mid-walk or currently eating at its bowl
     if (petObj.mode === 'walk' || petObj.mode === 'eat') continue;
     const spot = SPOTS.find(s => s.act === pet && s.place === petObj.place);
     if (!spot) continue;
     const taken = Object.values(LIFE).map(o => o.spot);
     if (taken.includes(spot)) continue;
-    // Find idle agents available to come pet (not working/resting/courier/chatting/already petting)
-    const candidates = Object.keys(LIFE).filter(k => {
-      const L = LIFE[k], a = agentOf(viewData, k);
-      if (L.state !== 'idle' || a.state === 'working' || isResting(a)) return false;
-      if (L.pose && L.pose.courier) return false;
-      if (L.mode === 'walk') return false;
-      if (L.spot && (L.spot.act === 'cat' || L.spot.act === 'dog' || L.spot.act === 'chat')) return false;
-      return true;
-    });
+    const candidates = freeIdleForErrand();
     if (!candidates.length) continue;
-    // Pick the closest available idle agent
     const [sx, sy] = spotXY(spot);
     candidates.sort((k1, k2) => {
       const p1 = spotXY(LIFE[k1].at), p2 = spotXY(LIFE[k2].at);
@@ -2387,7 +2461,7 @@ function spotOpen(L, s, now) {
   return s.act !== 'care' || anyoneAsleep();
 }
 function sitDown(L, key, until) {
-  Object.assign(L, { mode: 'desk', until, at: HOME[key], spot: null, mug: false });
+  Object.assign(L, { mode: 'desk', until, at: HOME[key], spot: null, mug: false, petFood: null, errand: null });
 }
 function walkTo(L, place, spot, now) {
   L.path = routeTo(L.at, place);
@@ -2403,6 +2477,18 @@ function arrive(L, now) {
   L.until = now + min + Math.random() * extra;
   L.line = Math.floor(Math.random() * 60);
   L.lastAct = act;
+  if (act === 'coffee' || act === 'coffee-fetch') {
+    L.mug = true;
+    L.lastCoffeeAt = now;
+    if (L.errand && L.errand.type === 'coffee') L.errand.phase = 'done';
+  }
+  if (act === 'feed-deliver' && L.errand && L.errand.type === 'feed') {
+    const pet = L.errand.pet;
+    L.petFood = null;
+    L.errand.phase = 'done';
+    if (pet === 'cat') feedCat(now);
+    else feedDog(now);
+  }
   if (act === 'cat' && CAT.place === L.spot.place && CAT.mode === 'nap' && !bjtNow().isNight) CAT.mode = 'sit';
   if (act === 'dog' && DOG.place === L.spot.place && DOG.mode === 'nap' && !bjtNow().isNight) DOG.mode = 'sit';
   // A chat ends when the encounter says so, or at once if it was called off meanwhile.
@@ -2452,14 +2538,14 @@ function updateMeet(now) {
       meetAt = now + 15 + Math.random() * 15;
     } else if (!meet.t0 && lives.every(L => L.mode === 'stay')) {
       meet.t0 = now;
-      if (meet.at === 'coffee') lives.forEach(L => { L.mug = true; });
+      if (meet.at === 'coffee') lives.forEach(L => { L.mug = true; L.lastCoffeeAt = now; });
     }
     return;
   }
   if (now < meetAt || !viewData || calm.matches) return;
   const free = Object.keys(LIFE).filter(k => {
     const L = LIFE[k], a = agentOf(viewData, k);
-    return L.state === 'idle' && a.state !== 'working' && !isResting(a) && (L.mode === 'desk' || (L.mode === 'stay' && L.until - now < 2));
+    return L.state === 'idle' && !L.errand && a.state !== 'working' && !isResting(a) && (L.mode === 'desk' || (L.mode === 'stay' && L.until - now < 2));
   });
   if (free.length < 2) return;
   const chat = pick(CHATS.filter(c => !c.who || c.who.every(k => free.includes(k))));
@@ -2480,6 +2566,11 @@ function lifePose(key, now) {
   const a = agentOf(viewData, key), L = LIFE[key];
   const state = a.state === 'working' ? 'working' : (isResting(a) ? 'resting' : 'idle');
   if (L.state !== state) {
+    // If interrupted mid-errand before completing it, put the request back for the next idle teammate!
+    if (L.errand && L.errand.phase !== 'done') {
+      if (L.errand.type === 'feed') FEED_REQUEST[L.errand.pet] = true;
+      else if (L.errand.type === 'coffee') COFFEE_REQUEST = true;
+    }
     // Work, eating, and sleep win at once: vanish in a puff wherever the stroll had got to.
     if (L.pose && !calm.matches) puffs.push({ x: L.pose.x, y: L.pose.y, t: now });
     L.state = state;
@@ -2500,16 +2591,32 @@ function strollPose(key, L, now) {
     if (!L.spot) sitDown(L, key, now + 8 + Math.random() * 9);
     else arrive(L, now);
   } else if (L.mode !== 'walk' && now >= L.until) {
-    if (L.mode === 'stay' && L.spot.act === 'coffee') L.mug = true;
-    const next = L.mode === 'desk' || Math.random() < 0.4 ? chooseSpot(L, now) : null;
-    if (next) walkTo(L, next, next, now);
-    else if (L.mode === 'stay') walkTo(L, HOME[key], null, now);
-    else L.until = now + 3;
+    if (L.mode === 'stay' && L.spot && L.spot.act === 'feed-pickup' && L.errand && L.errand.type === 'feed') {
+      // Leg 2 of feeding errand: carry scooped pet food from coffee bar over to the pet bowl!
+      const pet = L.errand.pet;
+      L.errand.phase = 'deliver';
+      L.petFood = pet;
+      const dest = FEED_DELIVER_SPOTS[pet];
+      walkTo(L, dest, dest, now);
+    } else if (L.mode === 'stay' && L.errand && L.errand.phase === 'done') {
+      L.errand = null;
+      walkTo(L, HOME[key], null, now);
+    } else {
+      if (L.mode === 'stay' && L.spot && L.spot.act === 'coffee') { L.mug = true; L.lastCoffeeAt = now; }
+      const next = L.mode === 'desk' || Math.random() < 0.4 ? chooseSpot(L, now) : null;
+      if (next) walkTo(L, next, next, now);
+      else if (L.mode === 'stay') walkTo(L, HOME[key], null, now);
+      else L.until = now + 3;
+    }
   }
   if (L.mode === 'desk') return null;
-  if (L.mode === 'walk') return { ...along(L.path, (now - L.start) * STROLL), mug: L.mug };
+  if (L.mode === 'walk') {
+    const wp = along(L.path, (now - L.start) * STROLL);
+    const say = L.petFood ? (L.petFood === 'cat' ? '🐟 端小鱼干去猫碗 →' : '🦴 端狗粮去狗碗 →') : '';
+    return { ...wp, mug: L.mug, petFood: L.petFood, say };
+  }
   const [x, y] = spotXY(L.spot);
-  return { x, y, dir: L.spot.dir || 0, back: !!L.spot.faceBack, still: true, mug: L.mug, say: sayOf(L, now), spot: L.spot };
+  return { x, y, dir: L.spot.dir || 0, back: !!L.spot.faceBack, still: true, mug: L.mug, petFood: L.petFood, say: sayOf(L, now), spot: L.spot };
 }
 function reclinedKey() {
   return Object.keys(LIFE).find(k => LIFE[k].pose && LIFE[k].pose.spot && LIFE[k].pose.spot.act === 'recline') || '';
@@ -3159,7 +3266,7 @@ function drawOffice(now) {
   updateCat(now);
   updateDog(now);
   updateMeet(now);
-  dispatchPetRequests(now);
+  dispatchErrands(now);
   const desks = DESKS.map(d => ({ ...d, a: agentOf(viewData, d.key), state: agentOf(viewData, d.key).state, pose: lifePose(d.key, now) }));
   const sleepers = desks.filter(d => isAsleep(d.a));
   const eaters = desks.filter(d => isEating(d.a));
@@ -3174,22 +3281,24 @@ function drawOffice(now) {
   drawWorkflowFx(f);
   drawTrophyGlint(f);
   drawBulletin(runs, f);
-  drawCoffeeSteam(f, now < brewUntil || desks.some(d => d.pose && d.pose.spot && d.pose.spot.brew));
+  const dispAgent = desks.find(d => d.pose && d.pose.still && d.pose.spot && d.pose.spot.act === 'feed-pickup');
+  drawCoffeeSteam(f, now < brewUntil || desks.some(d => d.pose && d.pose.spot && d.pose.spot.brew), dispAgent ? dispAgent.pose.spot.pet : null);
   drawServers(kinds, f);
   drawNeonSign(f);
   drawPetBowls(f, catHungry, dogHungry);
   addHit('window', 24, 20, 306, 138, '点击切换窗景 (斯坦福 ⇄ 中科大)');
   addHit('workflow', 452, 20, 222, 136, '点击查看三维浊积水道建模 Workflow 与四段式 SOP');
   addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
-  addHit('coffee', 688, 138, 140, 88, '点击做一杯咖啡');
+  addHit('coffee', 688, 138, 86, 88, '☕ 咖啡机 · 点击现磨咖啡（最久没喝的空闲同事来取）');
+  addHit('pet-dispenser', 775, 136, 54, 90, '🐾 宠物取粮机 · 点击派空闲同事给猫狗加粮');
   addHit('board', 688, 16, 140, 118, `点击查看全部工单公告栏 (${runs.length})`);
   addHit('slurm', 846, 8, 266, 194, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
   addHit('cpu', 846, 8, 134, 194, `点击查看 CPU 任务 (${kinds.cpu.length})`);
   addHit('gpu', 985, 8, 127, 194, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('cat', 860, 250, 74, 92, '🐱 猫窝（22:00–10:00 睡觉）· 点击摸摸小猫');
-  addHit('cat-bowl', 935, 294, 38, 30, catHungry ? '🐟 整点饿啦！点击加满小鱼干' : '🐟 猫咪干饭盆 · 点击加小鱼干');
-  addHit('dog', 984, 246, 74, 96, '🐶 狗窝（22:00–10:00 睡觉）· 点击摸摸小狗');
-  addHit('dog-bowl', 1058, 294, 40, 32, dogHungry ? '🦴 整点饿啦！点击加满狗粮' : '🦴 狗狗干饭盆 · 点击加狗粮');
+  addHit('cat', 860, 250, 74, 92, '🐱 猫窝（22:00–10:00 睡觉）· 点击派同事摸摸小猫');
+  addHit('cat-bowl', 935, 294, 38, 30, catHungry ? '🐟 整点饿啦！点击派同事去取小鱼干加满' : '🐟 猫咪干饭盆 · 点击派同事去吧台取猫粮');
+  addHit('dog', 984, 246, 74, 96, '🐶 狗窝（22:00–10:00 睡觉）· 点击派同事摸摸小狗');
+  addHit('dog-bowl', 1058, 294, 40, 32, dogHungry ? '🦴 整点饿啦！点击派同事去取狗粮加满' : '🦴 狗狗干饭盆 · 点击派同事去吧台取狗粮');
   addHit('lounge', 854, 394, 248, 150, '🍜 餐厅 (5h 限流干饭区) · 点击查看额度与兜底');
   addHit('lounge', 1120, 8, 256, 544, '🛏️ 卧室 (1w 限流睡眠区) · 点击查看额度与兜底');
 
@@ -3240,7 +3349,7 @@ function drawOffice(now) {
         if (!pose.courier && !working) {
           if (!pose.say) return;
           if (reclined) sayAt(pose.say, RX + 20, RY - 62);
-          else sayAt(pose.say, pose.x, pose.y - 68 - (pose.spot.lift || 0));
+          else sayAt(pose.say, pose.x, pose.y - 68 - ((pose.spot && pose.spot.lift) || 0));
           return;
         }
         if (pose.handing !== undefined) drawHandover(pose, f);
@@ -3321,7 +3430,9 @@ function drawOffice(now) {
     } else if (catHungry && CAT.mode !== 'eat' && now >= catFeedUntil && ((f + 130) % 260) < 120) {
       sayAt(`🐟 ${hrTag}啦！饿饿，点猫碗加鱼干~`, CAT.x, CAT.y - 30);
     }
-    if (now < brewUntil) drawBubble(`☕ 今日第 ${cups} 杯`, 740, 720, 140, 'cute');
+    if (now < catOrderUntil && now >= catFeedUntil && !CAT.bowlFull) sayAt('🐟 已叫同事去吧台取猫粮~', 954, 294);
+    if (now < dogOrderUntil && now >= dogFeedUntil && !DOG.bowlFull) sayAt('🦴 已叫同事去吧台取狗粮~', 1076, 294);
+    if (now < brewUntil) drawBubble(`☕ 今日第 ${cups} 杯 · 喊人来取`, 736, 716, 140, 'cute');
   });
 
   ents.sort((a, b) => a.z - b.z).forEach(e => e.draw());
@@ -3351,6 +3462,7 @@ function fitCanvas() {
 }
 
 // ==================== WIRING ====================
+let catOrderUntil = 0, dogOrderUntil = 0;
 function activate(id) {
   const now = performance.now() / 1000;
   if (id === 'cat') {
@@ -3358,15 +3470,29 @@ function activate(id) {
     PET_REQUEST.cat = true;
     if (CAT.mode === 'nap' && !bjtNow().isNight) { CAT.mode = 'sit'; CAT.until = Math.max(CAT.until, now + 5); }
   } else if (id === 'cat-bowl') {
-    feedCat(now);
-  } else if (id === 'coffee') { cups++; brewUntil = now + 3.5; }
-  else if (id === 'dog') {
+    if (calm.matches) feedCat(now);
+    else { FEED_REQUEST.cat = true; catOrderUntil = now + 2.2; }
+  } else if (id === 'coffee') {
+    cups++;
+    brewUntil = now + 3.5;
+    COFFEE_REQUEST = true;
+  } else if (id === 'pet-dispenser') {
+    if (calm.matches) { feedCat(now); feedDog(now); }
+    else {
+      const bjt = bjtNow();
+      const ch = !CAT.bowlFull && catFedHour !== bjt.key;
+      const dh = !DOG.bowlFull && dogFedHour !== bjt.key;
+      if (ch || (!ch && !dh)) { FEED_REQUEST.cat = true; catOrderUntil = now + 2.2; }
+      if (dh || (!ch && !dh)) { FEED_REQUEST.dog = true; dogOrderUntil = now + 2.2; }
+    }
+  } else if (id === 'dog') {
     dogTaps++;
     dogUntil = now + 3.2;
     PET_REQUEST.dog = true;
     if (DOG.mode === 'nap' && !bjtNow().isNight) { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
   } else if (id === 'dog-bowl') {
-    feedDog(now);
+    if (calm.matches) feedDog(now);
+    else { FEED_REQUEST.dog = true; dogOrderUntil = now + 2.2; }
   } else if (id === 'window') toggleScene();
   else if (id === 'recliner') {
     const key = reclinedKey();
