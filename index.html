@@ -618,8 +618,15 @@ function meter(label, txt, pct, color) {
 }
 function claudeMeters(d) {
   const q = claudeQuota(d);
-  return meter('5h 滚动窗口 · 已用', q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) +
-    meter('1w 周额度 · 已用（周三 02:00 重置 · 1%≈$2.66）', q.txt1, q.pct1, useColor(q.pct1, 'var(--claude)'));
+  const rawQ = agentOf(d, 'claude').quota || {};
+  const label5 = rawQ.rate_limited_5h
+    ? '5h 滚动窗口 · 已满（模型实报）'
+    : '5h 滚动窗口 · 已用（估算）';
+  const label1 = rawQ.rate_limited_1w
+    ? '1w 周额度 · 已满（模型实报）'
+    : (PUBLIC_MODE ? '1w 周额度 · 已用（估算 · 周三 02:00）' : '1w 周额度 · 已用（估算 · 周三 02:00 · 1%≈$2.66）');
+  return meter(label5, q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) +
+    meter(label1, q.txt1, q.pct1, useColor(q.pct1, 'var(--claude)'));
 }
 function codexMeters(d) {
   const q = codexQuota(d);
@@ -2344,25 +2351,30 @@ function parseCstTs(s) {
 }
 function sleepRemain(key, q) {
   const now = Date.now();
+  // Priority 1: exact live feedback from model / CLI telemetry
   if (key === 'codex' && q && q.reset_cst) {
     const ts = parseCstTs(q.reset_cst);
-    if (Number.isFinite(ts)) return { kind: '1w', text: fmtRemain(ts - now) };
+    if (Number.isFinite(ts)) return { kind: '1w', exact: true, text: fmtRemain(ts - now) };
   }
   if (key === 'claude') {
     if (q && q.reset_5h_cst) {
       const ts = parseCstTs(q.reset_5h_cst);
-      if (Number.isFinite(ts) && ts > now) return { kind: '5h', text: fmtRemain(ts - now) };
+      if (Number.isFinite(ts) && ts > now) return { kind: '5h', exact: true, text: fmtRemain(ts - now) };
     }
-    // Next Wednesday 02:00 UTC+8
+    if (q && q.reset_1w_cst) {
+      const ts = parseCstTs(q.reset_1w_cst);
+      if (Number.isFinite(ts) && ts > now) return { kind: '1w', exact: true, text: fmtRemain(ts - now) };
+    }
+    // Priority 2: calibrated fallback estimate (next Wednesday 02:00 UTC+8)
     const bjt = new Date(now + 8 * 3600 * 1000);
     const dow = bjt.getUTCDay();
     let deltaDays = (3 - dow + 7) % 7;
     if (deltaDays === 0 && bjt.getUTCHours() >= 2) deltaDays = 7;
     const targetBjt = Date.UTC(bjt.getUTCFullYear(), bjt.getUTCMonth(), bjt.getUTCDate() + deltaDays, 2, 0, 0);
     const targetUtc = targetBjt - 8 * 3600 * 1000;
-    return { kind: '1w', text: fmtRemain(targetUtc - now) };
+    return { kind: '1w', exact: false, text: fmtRemain(targetUtc - now) };
   }
-  return { kind: '', text: '' };
+  return { kind: '', exact: false, text: '' };
 }
 function drawSleepFx(d, i, n, f) {
   const x = sleeperX(i, n);
@@ -2372,10 +2384,11 @@ function drawSleepFx(d, i, n, f) {
   }
   const q = agentOf(viewData, d.key).quota || {};
   const rem = sleepRemain(d.key, q);
+  const pref = rem.exact ? '剩' : '约剩';
   const dream = d.state === 'sleepy' && num(q.credits_balance) > 0
-    ? (rem.text ? `💭 剩${rem.text} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
-    : (rem.kind === '5h' ? `💭 5h限流 · 剩${rem.text}恢复`
-      : (rem.text ? `💭 剩${rem.text}重置` : '💭 等重置...'));
+    ? (rem.text ? `💭 ${pref}${rem.text} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
+    : (rem.kind === '5h' ? `💭 5h限流 · ${pref}${rem.text}恢复`
+      : (rem.text ? `💭 ${pref}${rem.text}重置` : '💭 等重置...'));
   const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2) - (n > 1 && i === 1 ? 26 : 0);
   const l = cx - w / 2;
   R(x + 36, 393, 4, 4, '#fff8ff'); R(x + 41, 383, 6, 6, '#fff8ff');
