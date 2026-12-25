@@ -3052,8 +3052,9 @@ function updateCat(now) {
     CAT.face = 1;
     return;
   }
-  // Daytime outside nest: mostly alert/sitting, rare short floor catnap
-  const nap = Math.random() < (CAT_PLACES[CAT.place].nap || 0);
+  // Daytime outside nest: mostly alert/sitting, rare short floor catnap (never naps while hungry!)
+  const catHungryNow = !bjt.isNight && !CAT.bowlFull && catFedHour !== bjt.key;
+  const nap = !catHungryNow && Math.random() < (CAT_PLACES[CAT.place].nap || 0);
   CAT.mode = nap ? 'nap' : 'sit';
   CAT.until = now + (nap ? 7 + Math.random() * 4 : 9 + Math.random() * 6);
   CAT.face = 1;
@@ -3167,7 +3168,8 @@ function updateDog(now) {
     DOG.face = 1;
     return;
   }
-  const nap = Math.random() < (DOG_PLACES[DOG.place].nap || 0);
+  const dogHungryNow = !bjt.isNight && !DOG.bowlFull && dogFedHour !== bjt.key;
+  const nap = !dogHungryNow && Math.random() < (DOG_PLACES[DOG.place].nap || 0);
   DOG.mode = nap ? 'nap' : 'sit';
   DOG.until = now + (nap ? 7 + Math.random() * 4 : 9 + Math.random() * 6);
   DOG.face = 1;
@@ -3294,7 +3296,6 @@ function drawOffice(now) {
   addHit('workflow', 452, 20, 222, 136, '点击查看三维浊积水道建模 Workflow 与四段式 SOP');
   addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
   addHit('coffee', 688, 138, 86, 88, '☕ 咖啡机 · 点击现磨咖啡（最久没喝的空闲同事来取）');
-  addHit('pet-dispenser', 775, 136, 54, 90, '🐾 宠物取粮机 · 点击派空闲同事给猫狗加粮');
   addHit('board', 688, 16, 140, 118, `点击查看全部工单公告栏 (${runs.length})`);
   addHit('slurm', 846, 8, 266, 194, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
   addHit('cpu', 846, 8, 134, 194, `点击查看 CPU 任务 (${kinds.cpu.length})`);
@@ -3401,6 +3402,8 @@ function drawOffice(now) {
   labels.push(() => {
     drawPuffs(now);
     const hrTag = `${String(bjt.h).padStart(2, '0')}:00`;
+    const catFoodOnWay = FEED_REQUEST.cat || Object.values(LIFE).some(L => L.errand && L.errand.type === 'feed' && L.errand.pet === 'cat');
+    const dogFoodOnWay = FEED_REQUEST.dog || Object.values(LIFE).some(L => L.errand && L.errand.type === 'feed' && L.errand.pet === 'dog');
     if (now < dogFeedUntil) sayAt('🦴 加满狗粮啦！冲呀开炫！', 1076, 294);
     else if (now < dogUntil) sayAt(DOG.mode === 'eat' ? '🦴 咔嚓咔嚓真香！汪！' : DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
     if (now < catFeedUntil) sayAt('🐟 添满小鱼干啦！飞奔干饭~', 954, 294);
@@ -3410,11 +3413,11 @@ function drawOffice(now) {
       T('♥', DOG.x - 14 + i * 26, DOG.y - 30 - t * 26, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
     } else if (DOG.mode === 'eat' && now >= dogUntil && now >= dogFeedUntil) {
       if (f % 150 < 95) sayAt('🦴 炫狗粮中...', DOG.x + 4, DOG.y - 34);
+    } else if (dogHungry && !dogFoodOnWay && now >= dogUntil && now >= dogFeedUntil && (f % 180) < 140) {
+      sayAt(`🦴 ${hrTag}饿饿！快点狗碗加狗粮~`, DOG.x, DOG.y - 36);
     } else if (DOG.mode === 'nap' && now >= dogUntil) {
       const t = (f % 100) / 100;
       T('z', DOG.x + 22 + t * 6, DOG.y - 22 - t * 18, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
-    } else if (dogHungry && DOG.mode !== 'eat' && now >= dogUntil && now >= dogFeedUntil && (f % 260) < 120) {
-      sayAt(`🦴 ${hrTag}啦！饿饿，点狗碗加粮！`, DOG.x, DOG.y - 36);
     }
     if (pals) {                          // cat and dog side by side
       const t = (f % 60) / 60;
@@ -3428,11 +3431,11 @@ function drawOffice(now) {
       }
     } else if (CAT.mode === 'eat' && now >= catFeedUntil) {
       if (f % 160 < 95) sayAt('🐟 咔嚓咔嚓...', CAT.x + 4, CAT.y - 28);
+    } else if (catHungry && !catFoodOnWay && now >= catFeedUntil && ((f + 90) % 180) < 140) {
+      sayAt(`🐟 ${hrTag}饿饿！快点猫碗加鱼干~`, CAT.x, CAT.y - 30);
     } else if (CAT.mode === 'nap') {
       const t = (f % 100) / 100;
       T('z', CAT.x - 14 - t * 6, CAT.y - 24 - t * 20, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
-    } else if (catHungry && CAT.mode !== 'eat' && now >= catFeedUntil && ((f + 130) % 260) < 120) {
-      sayAt(`🐟 ${hrTag}啦！饿饿，点猫碗加鱼干~`, CAT.x, CAT.y - 30);
     }
     if (now < catOrderUntil && now >= catFeedUntil && !CAT.bowlFull) sayAt('🐟 已叫同事去吧台取猫粮~', 954, 294);
     if (now < dogOrderUntil && now >= dogFeedUntil && !DOG.bowlFull) sayAt('🦴 已叫同事去吧台取狗粮~', 1076, 294);
@@ -3480,15 +3483,6 @@ function activate(id) {
     cups++;
     brewUntil = now + 3.5;
     COFFEE_REQUEST = true;
-  } else if (id === 'pet-dispenser') {
-    if (calm.matches) { feedCat(now); feedDog(now); }
-    else {
-      const bjt = bjtNow();
-      const ch = !CAT.bowlFull && catFedHour !== bjt.key;
-      const dh = !DOG.bowlFull && dogFedHour !== bjt.key;
-      if (ch || (!ch && !dh)) { FEED_REQUEST.cat = true; catOrderUntil = now + 2.2; }
-      if (dh || (!ch && !dh)) { FEED_REQUEST.dog = true; dogOrderUntil = now + 2.2; }
-    }
   } else if (id === 'dog') {
     dogTaps++;
     dogUntil = now + 3.2;
