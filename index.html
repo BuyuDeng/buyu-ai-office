@@ -55,6 +55,10 @@
   body.compact-land .hud {
     padding: 3px 8px 4px; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
   }
+  body.force-landscape #btn-landscape { order: -1; border-color: var(--gold); color: var(--gold); }
+  body.force-landscape #failover-chip,
+  body.force-landscape #preview-mode,
+  body.force-landscape #ssh-pill { display: none; }
   body.force-landscape .brand,
   body.compact-land .brand { font-size: 12px; gap: 5px; }
   body.force-landscape .chip,
@@ -73,6 +77,7 @@
 
   @media (max-height: 540px) and (orientation: landscape) {
     .hud { padding: 3px 8px 4px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+    #failover-chip, #preview-mode { display: none; }
     .brand { font-size: 12px; gap: 5px; }
     .chip { height: 24px; padding: 0 7px; font-size: 11px; gap: 4px; flex: none; }
     .stage { padding: 2px; }
