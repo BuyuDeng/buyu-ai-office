@@ -1,13 +1,14 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:27:11 +08:00",
+  "timestamp_cst": "2026-12-25 15:33:24 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
-    "mode": "ALL_SLEEPING",
-    "label": "Claude 补觉 & Codex 主池睡眠 · Antigravity 全接管（Codex 剩 10.76cr 应急）",
+    "mode": "CODEX_MAIN_SLEEP",
+    "label": "Codex 主池已满(靠 Credits 兜底) · 建议省用或由 Claude 接管",
     "active_workers": [
-      "antigravity"
+      "claude",
+      "codex"
     ]
   },
   "agents": {
@@ -22,18 +23,18 @@
       "name": "Claude Code",
       "role": "研发总监 (主程 + 联合规划)",
       "model": "claude-opus-5-6 (high)",
-      "state": "sleeping",
-      "current_task": "额度耗尽 · 沙发补觉等重置",
+      "state": "idle",
+      "current_task": "工位待命 / 办公室摸鱼中",
       "quota": {
-        "5h_pct": 100.0,
+        "5h_pct": 96.4,
         "5h_runs": 5,
         "reset_5h_cst": "2026-12-25 15:30 +08:00",
-        "rate_limited_5h": true,
+        "rate_limited_5h": false,
         "1w_runs": 21,
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
         "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.3
+        "idle_hours": 0.4
       }
     },
     "codex": {

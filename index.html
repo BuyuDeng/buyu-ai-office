@@ -1345,38 +1345,75 @@ function paintRoom() {
   for (let x = 62; x < 706; x += 34) { R(x + 4, 462, 8, 6, '#e3b872'); R(x + 6, 460, 4, 10, '#e3b872'); }
   for (let y = 438; y < 492; y += 6) { R(31, y, 5, 3, '#e3b872'); R(726, y, 5, 3, '#e3b872'); }
 
-  // Pet corner soft carpet below the server room (x: 846..1112)
-  R(854, 366, 248, 158, '#3f5a4f');
-  R(860, 372, 236, 146, '#507264');
-  R(868, 380, 220, 130, '#466659');
-  for (let x = 878; x < 1084; x += 24) { R(x, 384, 4, 4, '#9ad1b9'); R(x + 12, 502, 4, 4, '#9ad1b9'); }
+  // Compact Pet Corner carpet moved up cleanly below aligned server room wall (y: 222..354)
+  R(854, 224, 248, 128, '#3f5a4f');
+  R(860, 230, 236, 116, '#507264');
+  R(866, 236, 224, 104, '#466659');
+  // Embroidered pet-corner tag right on its own carpet (not hanging on server room!)
+  R(942, 234, 72, 15, '#2b4038'); T('🐾 宠物角', 978, 242, 9.5, '#d7f3ec');
 
-  // 🐱 Cat Nest (left of pet corner) + mini scratching post & fish toy
-  R(862, 412, 22, 6, 'rgba(30,20,15,.3)');
-  R(869, 364, 8, 50, '#c89d6c'); R(863, 408, 20, 6, '#96643b'); R(862, 360, 22, 6, '#e894b2');
-  R(882, 366, 2, 14, '#e5d4b3'); R(878, 380, 10, 5, '#63b3ed'); R(888, 381, 3, 3, '#63b3ed');
-  // Plush pink cat cushion bed centered at (910, 444)
-  R(880, 456, 62, 8, 'rgba(20,15,20,.3)');
-  R(882, 430, 58, 28, '#c96a8d'); R(880, 434, 62, 20, '#e894b2');
-  R(888, 434, 46, 18, '#fff1f5'); R(890, 438, 42, 12, '#fde2eb');
-  // Milk saucer + nameplate
-  R(944, 450, 14, 7, '#ffffff'); R(946, 451, 10, 4, '#dbeafe');
-  R(886, 468, 48, 14, '#1b2036'); T('🐱 猫窝', 910, 475, 9.5, '#ffd3ea');
+  // 🐱 Compact Cat Nest (left of pet corner) centered at (912, 304)
+  R(862, 294, 18, 5, 'rgba(30,20,15,.28)');
+  R(868, 256, 7, 40, '#c89d6c'); R(863, 291, 16, 5, '#96643b'); R(862, 252, 18, 5, '#e894b2');
+  R(879, 257, 2, 12, '#e5d4b3'); R(875, 269, 9, 4, '#63b3ed');
+  R(884, 314, 56, 7, 'rgba(20,15,20,.28)');
+  R(886, 290, 52, 25, '#c96a8d'); R(884, 294, 56, 17, '#e894b2');
+  R(891, 294, 42, 15, '#fff1f5'); R(893, 298, 38, 10, '#fde2eb');
+  R(942, 308, 12, 6, '#ffffff'); R(944, 309, 8, 3, '#dbeafe');
+  R(889, 326, 46, 13, '#1b2036'); T('🐱 猫窝', 912, 333, 9, '#ffd3ea');
 
-  // 🐶 Dog House & Bed (right of pet corner) centered at (1030, 444)
-  R(984, 458, 92, 8, 'rgba(20,15,20,.32)');
-  // Pitched wooden doghouse roof & cozy wall
-  R(988, 402, 84, 58, '#8a5a36'); R(992, 406, 76, 52, '#a8713f');
-  R(982, 396, 96, 8, '#c4513f'); R(990, 388, 80, 8, '#d9644f'); R(1002, 381, 56, 7, '#e87a64');
-  // Arched dark interior + comfy teal-cream cushion
-  R(1000, 412, 60, 46, '#2b2024'); R(1006, 406, 48, 8, '#2b2024');
-  R(1002, 436, 56, 22, '#2d8a7b'); R(1006, 440, 48, 15, '#d7f3ec');
-  // Dog bone bowl + nameplate
-  R(968, 449, 16, 9, '#3b82f6'); R(970, 446, 12, 4, '#fffaf0');
-  R(1006, 468, 48, 14, '#1b2036'); T('🐶 狗窝', 1030, 475, 9.5, '#a7f3d0');
+  // 🐶 Compact Dog House & Bed (right of pet corner) centered at (1030, 304)
+  R(988, 315, 84, 7, 'rgba(20,15,20,.3)');
+  R(992, 266, 76, 50, '#8a5a36'); R(996, 270, 68, 44, '#a8713f');
+  R(986, 260, 88, 7, '#c4513f'); R(994, 253, 72, 7, '#d9644f'); R(1004, 247, 52, 6, '#e87a64');
+  R(1004, 276, 52, 39, '#2b2024'); R(1010, 271, 40, 7, '#2b2024');
+  R(1006, 296, 48, 19, '#2d8a7b'); R(1010, 300, 40, 12, '#d7f3ec');
+  R(972, 308, 14, 8, '#3b82f6'); R(974, 305, 10, 3, '#fffaf0');
+  R(1007, 326, 46, 13, '#1b2036'); T('🐶 狗窝', 1030, 333, 9, '#a7f3d0');
+
+  // 🌊 3D Turbidite Channel Sandbox Display Table (bottom middle-right, y: 400..532)
+  paintSandboxTable();
 
   // Independent full-height Bedroom wing (x: 1112..1380, y: 0..560)
   paintBedroomBg();
+}
+
+function paintSandboxTable() {
+  const x = 868, y = 414, w = 216, h = 92;
+  // Soft showcase rug + table shadow
+  R(x - 14, y - 14, w + 28, h + 38, '#28334e');
+  R(x - 10, y - 10, w + 20, h + 30, '#334162');
+  R(x - 4, y + h + 6, w + 8, 10, 'rgba(15,10,25,.42)');
+  // Oak museum table legs & base frame
+  R(x + 6, y + h - 8, 12, 20, '#5a3820'); R(x + w - 18, y + h - 8, 12, 20, '#5a3820');
+  R(x, y, w, h, '#754b2d'); R(x, y, w, 4, '#c08a55'); R(x, y + h - 4, w, 4, '#4b2f1c');
+  // Recessed glass sandbox basin
+  R(x + 8, y + 8, w - 16, h - 20, '#1a243b');
+  // 3D geological block diagram: stratified subsurface layers + meandering turbidite channel!
+  const bx = x + 16, by = y + 14, bw = w - 32;
+  // Top surface (seabed / sedimentary plain)
+  R(bx, by, bw, 32, '#d8c28e');
+  for (let gx = bx + 12; gx < bx + bw - 4; gx += 18) R(gx, by, 1, 32, 'rgba(110,85,45,.22)');
+  for (let gy = by + 10; gy < by + 30; gy += 10) R(bx, gy, bw, 1, 'rgba(110,85,45,.22)');
+  // Meandering turbidite channel belt (golden sand lobes + blue thalweg)
+  R(bx + 4, by + 16, 36, 10, '#e8a33d'); R(bx + 36, by + 10, 40, 11, '#f0b44c');
+  R(bx + 72, by + 16, 44, 11, '#e8a33d'); R(bx + 112, by + 8, 42, 12, '#f0b44c');
+  R(bx + 148, by + 13, 32, 10, '#e8a33d');
+  // Deep blue active turbidite axis inside channel
+  R(bx + 6, by + 19, 32, 4, '#38bdf8'); R(bx + 38, by + 13, 36, 4, '#60a5fa');
+  R(bx + 74, by + 19, 40, 4, '#38bdf8'); R(bx + 114, by + 12, 38, 4, '#60a5fa');
+  R(bx + 150, by + 16, 28, 4, '#38bdf8');
+  // Cross-section front face (stratigraphic layers + channel cut-fill + fault)
+  R(bx, by + 32, bw, 8, '#b58d52');
+  R(bx, by + 40, bw, 8, '#7e8fa6');
+  R(bx, by + 48, bw, 9, '#9c6e44');
+  // Embedded sand channel lenses in cross-section
+  R(bx + 44, by + 33, 28, 7, '#f5c25b'); R(bx + 118, by + 39, 34, 8, '#f0b44c');
+  // Subtle red dashed fault line on cross-section
+  for (let k = 0; k < 5; k++) R(bx + 94 + k * 2, by + 33 + k * 5, 2, 3, '#f87171');
+  // Brass nameplate on front rim of display table
+  R(x + 42, y + h - 15, 132, 14, '#1b2036'); R(x + 43, y + h - 14, 130, 12, '#242d4a');
+  T('🌊 三维浊积水道沙盘', x + w / 2, y + h - 8, 9.5, '#ffe58a');
 }
 
 function paintBedroomBg() {
@@ -1408,12 +1445,12 @@ function paintBedroomBg() {
   R(1254, 72, 16, 14, '#e86a62'); R(1257, 75, 10, 8, '#fffaf0'); R(1253, 69, 5, 4, '#ffd166'); R(1266, 69, 5, 4, '#ffd166');
   R(1292, 74, 32, 12, '#63b3ed'); R(1298, 70, 20, 4, '#90cdf4');
 
-  // Insulated wall separating Server Room & Pet Corner from Bedroom (with lower doorway arch)
-  R(1112, 0, 12, 444, '#5a3820'); R(1114, 0, 4, 444, '#8a5a36');
-  R(1112, 536, 12, 24, '#5a3820');
-  R(1110, 442, 16, 8, '#c08a55');
+  // Insulated wall separating Server Room / Pet Corner / Sandbox from Bedroom (with walkway doorway at y: 344..414)
+  R(1112, 0, 12, 344, '#5a3820'); R(1114, 0, 4, 344, '#8a5a36');
+  R(1112, 416, 12, 144, '#5a3820'); R(1114, 416, 4, 144, '#8a5a36');
+  R(1110, 342, 16, 7, '#c08a55');
   // Soft bedroom doorway curtain
-  R(1124, 450, 8, 84, '#7d55b8'); R(1126, 450, 3, 80, '#a584e0');
+  R(1124, 349, 8, 66, '#7d55b8'); R(1126, 349, 3, 62, '#a584e0');
 }
 
 // Project archive: trophy on top, nameplate, three shelves of binders, cupboard.
@@ -1561,36 +1598,30 @@ const RACK_LED = {
   gpu: { trim: '#ffd166', text: '#6ee7b7', on: ['#34d399', '#ffd166', '#10e08a'], off: '#14463a' },
 };
 function paintServerRoom() {
-  R(846, 0, 266, 262, '#151d35');
-  for (let y = 16; y < 210; y += 24) R(846, y, 266, 1, '#1e2948');
-  R(846, 210, 266, 52, '#26304f');
-  for (let x = 846; x < 1112; x += 26) R(x, 210, 1, 52, '#364268');
-  R(846, 234, 266, 1, '#364268');
+  // Compact server bay aligned cleanly to main office WALL (y: 0..204)
+  R(846, 0, 266, 204, '#151d35');
+  for (let y = 16; y < 168; y += 22) R(846, y, 266, 1, '#1e2948');
+  R(846, 168, 266, 32, '#26304f');
+  for (let x = 846; x < 1112; x += 26) R(x, 168, 1, 32, '#364268');
+  R(846, 184, 266, 1, '#364268');
   for (const { kind, x } of RACKS) {
     const trim = RACK_LED[kind].trim;
-    R(x - 9, 11, 116, 24, '#0a0f1f');                  // header plaque
-    R(x - 9, 11, 116, 2, trim);
-    R(x - 9, 39, 116, 5, '#46537c');                   // cable tray
-    R(x + 5, 252, 92, 8, 'rgba(0,0,0,.4)');
-    R(x, 50, 98, 206, '#080c18');
-    R(x + 3, 53, 92, 200, '#2a3350');
-    R(x + 47, 44, 4, 8, trim);
-    for (let u = 0; u < 7; u++) {
-      const y = 58 + u * 27;
+    R(x - 9, 10, 116, 22, '#0a0f1f');                  // header plaque
+    R(x - 9, 10, 116, 2, trim);
+    R(x - 9, 36, 116, 5, '#46537c');                   // cable tray
+    R(x + 5, 192, 92, 6, 'rgba(0,0,0,.4)');
+    R(x, 45, 98, 150, '#080c18');
+    R(x + 3, 48, 92, 144, '#2a3350');
+    R(x + 47, 41, 4, 6, trim);
+    for (let u = 0; u < 5; u++) {
+      const y = 53 + u * 27;
       R(x + 7, y, 84, 23, '#10172b');
       R(x + 7, y, 84, 1, '#4a5781');
       if (kind === 'cpu') for (let v = 0; v < 9; v++) R(x + 36 + v * 4, y + 5, 2, 13, '#2f3b5f');
     }
   }
-  // Pet Corner back wall below the server room glass (x: 846..1112)
-  R(846, 262, 266, 68, '#6b4731');
-  R(846, 262, 266, 4, '#a5775a');
-  for (let x = 854; x < 1106; x += 44) R(x, 272, 34, 48, '#5d3c29');
-  R(846, 324, 266, 6, '#3c281d');
-  R(846, 330, 266, 10, 'rgba(40,20,10,.3)');
-  // Pet corner wooden nameplate
-  R(922, 274, 116, 26, '#3b2414'); R(924, 276, 112, 22, '#f4e4c1');
-  T('🐾 宠物角', 980, 287, 12, '#4a2f0c');
+  // Clean baseboard matching main office wall at y = 198..204 (no awkward knee wall!)
+  R(846, 198, 266, 6, '#3c281d');
 }
 
 // ==================== WINDOW: STANFORD ⇄ USTC ====================
@@ -1883,9 +1914,9 @@ function drawFan(x, y, spin) {
 function drawServers(kinds, f) {
   RACKS.forEach(({ kind, x }, r) => {
     const jobs = kinds[kind], led = RACK_LED[kind], running = jobs.some(j => j.state === 'RUNNING');
-    T(`${kind.toUpperCase()} · ${jobs.length}`, x + 49, 24, 13, jobs.length ? led.text : '#7786ad');
-    for (let u = 0; u < 7; u++) {
-      const y = 58 + u * 27, id = r * 7 + u;
+    T(`${kind.toUpperCase()} · ${jobs.length}`, x + 49, 21, 12.5, jobs.length ? led.text : '#7786ad');
+    for (let u = 0; u < 5; u++) {
+      const y = 53 + u * 27, id = r * 7 + u;
       const beat = Math.floor(f / 5 + rnd(id) * 20), spin = running && Math.floor(f / 3 + id) % 2;
       for (let k = 0; k < (kind === 'gpu' ? 3 : 1); k++) drawFan(x + 11 + k * 20, y + 4, spin);
       for (let l = 0; l < 3; l++) {
@@ -1895,19 +1926,27 @@ function drawServers(kinds, f) {
         R(x + 76 + (l % 2) * 7, y + 5 + Math.floor(l / 2) * 8, 5, 5, c);
       }
     }
-    if (running) for (let i = 0; i < 3; i++) R(x - 9 + (f * 1.2 + i * 38) % 109, 40, 7, 3, led.on[i]);
+    if (running) for (let i = 0; i < 3; i++) R(x - 9 + (f * 1.2 + i * 38) % 109, 37, 7, 3, led.on[i]);
   });
 
-  // Glass partition (server room x: 846..1112)
-  R(846, 8, 266, 254, 'rgba(150,205,255,.06)');
-  for (let i = 0; i < 30; i++) {
+  // Compact glass partition aligned to main office wall (y: 0..204)
+  R(846, 8, 266, 190, 'rgba(150,205,255,.06)');
+  for (let i = 0; i < 22; i++) {
     R(890 - i * 1.4, 10 + i * 8.4, 12, 9, 'rgba(255,255,255,.05)');
     R(1082 - i * 1.4, 10 + i * 8.4, 20, 9, 'rgba(255,255,255,.045)');
   }
-  R(838, 0, 9, 330, '#98a6c4'); R(838, 0, 2, 330, '#d3dcec');
-  R(846, 0, 266, 6, '#98a6c4'); R(846, 258, 266, 4, '#98a6c4');
-  R(980, 6, 5, 252, '#98a6c4'); R(980, 6, 1, 252, '#d3dcec');
-  R(988, 134, 3, 22, '#d3dcec');
+  R(838, 0, 9, 204, '#98a6c4'); R(838, 0, 2, 204, '#d3dcec');
+  R(846, 0, 266, 6, '#98a6c4'); R(846, 196, 266, 4, '#98a6c4');
+  R(980, 6, 5, 190, '#98a6c4'); R(980, 6, 1, 190, '#d3dcec');
+  R(988, 102, 3, 20, '#d3dcec');
+
+  // Subtle animated observation well markers on the 3D Turbidite Sandbox
+  const wells = [[914, 442], [976, 446], [1028, 440]];
+  wells.forEach(([wx, wy], i) => {
+    const pulse = Math.floor((f + i * 18) / 14) % 2;
+    R(wx, wy - 12, 2, 12, '#e2e8f0');
+    R(wx - 2, wy - 15, 6, 4, pulse ? '#ffd166' : '#38bdf8');
+  });
 }
 function drawNeonSign(f) {
   const on = f % 230 > 5 && f % 230 !== 11;
@@ -2549,7 +2588,7 @@ function drawCactus(x, y) {
   R(x - 11, y - 18, 22, 18, '#c4623f'); R(x - 13, y - 21, 26, 5, '#d9774f');
 }
 
-const CAT_PATH = [[910, 446], [858, 516], [700, 542], [420, 550], [112, 540]];
+const CAT_PATH = [[912, 308], [824, 308], [760, 424], [700, 542], [420, 550], [112, 540]];
 const CAT_SPEED = 45, CAT_NAP_S = 34, CAT_SIT_S = 17, CAT_STRETCH_S = 5;
 const CAT_WALK_S = pathLen(CAT_PATH) / CAT_SPEED;
 const CAT_CYCLE = CAT_NAP_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_STRETCH_S;
@@ -2563,14 +2602,14 @@ function catVisit(now) {
 function catPose(t) {
   const SPEED = CAT_SPEED, walk = CAT_WALK_S, NAP = CAT_NAP_S, SIT = CAT_SIT_S;
   let q = (t + 6) % CAT_CYCLE;
-  if (q < NAP) return { x: 910, y: 446, pose: 'nap' };
+  if (q < NAP) return { x: 912, y: 308, pose: 'nap' };
   q -= NAP;
   if (q < walk) return { ...along(CAT_PATH, q * SPEED), pose: 'walk' };
   q -= walk;
   if (q < SIT) return { x: 112, y: 540, pose: 'sit' };
   q -= SIT;
   if (q < walk) return { ...along(CAT_PATH.slice().reverse(), q * SPEED), pose: 'walk' };
-  return { x: 910, y: 446, pose: 'sit' };
+  return { x: 912, y: 308, pose: 'sit' };
 }
 function drawCat(c, f) {
   const x = Math.round(c.x), y = Math.round(c.y);
@@ -2592,13 +2631,15 @@ function drawCat(c, f) {
 // trot over to the cat whenever the cat is about to settle by the big plant.
 const DOG_LANE = { back: 277, front: 520 }, DOG_SPEED = 64;
 const DOG_PLACES = {
-  bed: { x: 1030, y: 452, lane: 'front', nap: 0.9 },
+  bed: { x: 1030, y: 312, lane: 'back', nap: 0.9 },
   sun: { x: 141, y: 258, lane: 'back', nap: 0.65 },
   rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.45 },
   rugRight: { x: 610, y: 514, lane: 'front', nap: 0.35 },
   cat: { x: 74, y: 541, lane: 'front', nap: 0 },
 };
-const DOG = { mode: 'nap', place: 'bed', x: 1030, y: 452, until: 16, face: 1, path: null, start: 0 };
+const DOG = { mode: 'nap', place: 'bed', x: 1030, y: 312, until: 16, face: 1, path: null, start: 0 };
+const SANDBOX_SAY = ['🌊 三维浊积水道 · 河道曲率与砂体叠置模型', '🪨 3 口观测井实时监测含砂率与连通性', '✨ 断层错动 + 多期浊积水道切叠演示'];
+let sandboxUntil = 0, sandboxTaps = 0;
 const DOG_SAY = ['🐶 汪！三维水道网格检查了吗？', '🐶 摇尾巴求摸头', '🐶 汪汪！别忘跑 smoke test！'];
 let dogUntil = 0, dogTaps = 0;
 
@@ -2729,11 +2770,12 @@ function drawOffice(now) {
   addHit('ledger', 332, 30, 118, 186, '点击翻阅项目档案与统计');
   addHit('coffee', 688, 138, 140, 88, '点击做一杯咖啡');
   addHit('board', 688, 16, 140, 118, `点击查看全部工单公告栏 (${runs.length})`);
-  addHit('slurm', 846, 8, 266, 250, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
-  addHit('cpu', 846, 8, 134, 250, `点击查看 CPU 任务 (${kinds.cpu.length})`);
-  addHit('gpu', 985, 8, 127, 250, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('cat', 862, 360, 96, 122, '🐱 猫窝 · 点击摸摸小猫');
-  addHit('dog', 968, 380, 112, 104, '🐶 狗窝 · 点击摸摸小狗');
+  addHit('slurm', 846, 8, 266, 194, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
+  addHit('cpu', 846, 8, 134, 194, `点击查看 CPU 任务 (${kinds.cpu.length})`);
+  addHit('gpu', 985, 8, 127, 194, `点击查看 GPU 任务 (${kinds.gpu.length})`);
+  addHit('cat', 862, 250, 94, 92, '🐱 猫窝 · 点击摸摸小猫');
+  addHit('dog', 972, 246, 106, 96, '🐶 狗窝 · 点击摸摸小狗');
+  addHit('sandbox', 858, 404, 236, 118, '🌊 点击端详三维浊积水道 3D 沙盘');
   addHit('lounge', 1120, 8, 256, 544, '点击进入卧室（查看额度与兜底指挥台）');
 
   const lounger = reclinedKey();
@@ -2823,6 +2865,7 @@ function drawOffice(now) {
   labels.push(() => {
     drawPuffs(now);
     if (now < dogUntil) sayAt(DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
+    if (now < sandboxUntil) sayAt(SANDBOX_SAY[sandboxTaps % SANDBOX_SAY.length], 976, 408);
     if (now < reclinerUntil && !lounger) sayAt(RECLINER_NOTES[reclinerTaps % RECLINER_NOTES.length], RX + 48, RY - 54);
     if (dogPetted) for (let i = 0; i < 2; i++) {
       const t = ((f + i * 22) % 45) / 45;
@@ -2884,6 +2927,7 @@ function activate(id) {
     dogUntil = now + 3.2;
     if (DOG.mode === 'nap') { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
   } else if (id === 'window') toggleScene();
+  else if (id === 'sandbox') { sandboxTaps++; sandboxUntil = now + 3.8; }
   else if (id === 'recliner') {
     const key = reclinedKey();
     if (key) openPlace(key);
