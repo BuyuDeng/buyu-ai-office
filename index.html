@@ -316,7 +316,7 @@ const PREVIEWS = [
   ['sim-working', '🎬 全员加班中'],
   ['sim-codex-sleep', '🎬 Codex 没额度睡觉 → Claude 接管'],
   ['sim-claude-sleep', '🎬 Claude 没额度睡觉 → Codex 接管'],
-  ['sim-all-sleep', '🎬 全员没额度躺平睡觉'],
+  ['sim-all-sleep', '🎬 双方没额度睡觉 → Antigravity 全接管'],
 ];
 // Only used so the preview modes still animate when the backend has no data yet.
 const OFFLINE_BASE = {
@@ -369,10 +369,10 @@ function buildViewData() {
     set('codex', 'working', '已接管双岗：规划编码 + 自审杂活');
     d.failover = { mode: 'CODEX_FAILOVER', label: '[预览] Claude 没额度去睡觉了 · Codex 接管全部任务' };
   } else if (previewMode === 'sim-all-sleep') {
-    set('antigravity', 'idle', '等待任意模型额度恢复...');
+    set('antigravity', 'working', '亲自全接管：直接 SSH 研发 + 自审 + Slurm');
     set('claude', 'sleeping', '额度耗尽 · 沙发睡觉 Zzz');
     set('codex', 'sleeping', '额度耗尽 · 躺平睡觉 Zzz');
-    d.failover = { mode: 'ALL_SLEEPING', label: '[预览] 双方均无额度 · 集体休眠暂停派单' };
+    d.failover = { mode: 'ALL_SLEEPING', label: '[预览] Claude & Codex 均休眠 · Antigravity 亲自全接管' };
   }
   return d;
 }
@@ -553,7 +553,7 @@ const FAILOVER = {
   NORMAL: ['⚡ 正常协作', 'f-ok'],
   CLAUDE_FAILOVER: ['⚠ Claude 接双岗', 'f-warn'],
   CODEX_FAILOVER: ['⚠ Codex 接双岗', 'f-warn'],
-  ALL_SLEEPING: ['⛔ 全员休眠', 'f-err'],
+  ALL_SLEEPING: ['🧠 Antigravity 全接管', 'f-warn'],
 };
 function failoverMode(d) { return (d && d.failover && d.failover.mode) || 'NORMAL'; }
 
@@ -663,7 +663,7 @@ function routesHtml(d) {
     ${row('NORMAL', '双方都有额度', 'Claude 研发，Codex 质检与杂活')}
     ${row('CODEX_FAILOVER', 'Claude 没额度', 'Codex 接双岗')}
     ${row('CLAUDE_FAILOVER', 'Codex 没额度', 'Claude 接双岗，用新的只读会话审稿')}
-    ${row('ALL_SLEEPING', '双方都没额度', '暂停派单，等待重置')}
+    ${row('ALL_SLEEPING', '双方都没额度', 'Antigravity 亲自全接管（直连 SSH 干全部活）')}
   </div>`;
 }
 function previewHtml() {
@@ -2709,7 +2709,7 @@ function drawOffice(now) {
         if (working) drawCodeParticles(d, f);
         const txt = working ? `⚡ ${d.a.current_task || '敲代码中...'}`
           : !viewData ? '🔌 连接中...'
-          : d.key === 'antigravity' && mode === 'ALL_SLEEPING' ? '⏳ 等额度恢复...' : '💺 工位待命';
+          : d.key === 'antigravity' && mode === 'ALL_SLEEPING' ? '⚡ 亲自全接管待命中' : '💺 工位待命';
         drawBubble(txt, d.x + 100, seatX(d), DY - 54, working ? 'working' : 'idle');
       });
     }
