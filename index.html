@@ -35,7 +35,51 @@
     font-size: 13px;
   }
   .mono { font-family: var(--mono); }
-  #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  #viewport-shell { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }
+  #app { width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+  /* Forced CSS 90-degree landscape mode for portrait-locked phones */
+  body.force-landscape #viewport-shell {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center center;
+  }
+  body.force-landscape .backdrop,
+  body.force-landscape .drawer { position: absolute; }
+  body.force-landscape .hud,
+  body.compact-land .hud {
+    padding: 3px 8px 4px; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
+  }
+  body.force-landscape .brand,
+  body.compact-land .brand { font-size: 12px; gap: 5px; }
+  body.force-landscape .chip,
+  body.compact-land .chip { height: 24px; padding: 0 7px; font-size: 11px; gap: 4px; flex: none; }
+  body.force-landscape .stage,
+  body.compact-land .stage { padding: 2px; }
+  body.force-landscape .dock,
+  body.compact-land .dock {
+    padding: 3px 8px; gap: 4px; flex-wrap: nowrap; overflow-x: auto;
+  }
+  body.force-landscape .dock kbd,
+  body.compact-land .dock kbd,
+  body.force-landscape .dock-info,
+  body.compact-land .dock-info { display: none; }
+  body.force-landscape .drawer { width: min(520px, 82%); }
+
+  @media (max-height: 540px) and (orientation: landscape) {
+    .hud { padding: 3px 8px 4px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+    .brand { font-size: 12px; gap: 5px; }
+    .chip { height: 24px; padding: 0 7px; font-size: 11px; gap: 4px; flex: none; }
+    .stage { padding: 2px; }
+    .dock { padding: 3px 8px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
+    .dock kbd, .dock-info { display: none; }
+    .drawer { width: min(520px, 82vw); }
+  }
 
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -204,6 +248,7 @@
 </style>
 </head>
 <body>
+<div id="viewport-shell">
 <div id="app">
   <header class="hud">
     <div class="brand"><span aria-hidden="true">🏢</span>Buyu的AI公司</div>
@@ -221,7 +266,8 @@
     <button class="chip" id="failover-chip" data-open="lounge"><span id="failover-text">调度加载中</span></button>
     <span class="spacer"></span>
     <select class="chip" id="preview-mode" aria-label="数据与动画预览模式" title="仅前端动画演示，不影响真实数据"></select>
-    <button class="chip" id="btn-refresh"><span>刷新</span><small class="mono" id="cooldown">60s</small></button>
+    <button class="chip" id="btn-landscape" title="手机一键切换横屏/竖屏显示">📱 横屏</button>
+    <button class="chip" id="btn-refresh"><span>刷新</span><small class="mono" id="cooldown">20s</small></button>
   </header>
 
   <main class="stage" id="stage">
@@ -253,6 +299,7 @@
   </div>
   <div class="drawer-body" id="drawer-body"></div>
 </aside>
+</div>
 
 <script>
 'use strict';
@@ -281,13 +328,14 @@ const OFFLINE_BASE = {
 const PUBLIC_MODE = !['127.0.0.1', 'localhost', '::1', ''].includes(location.hostname)
   && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
 
+const REFRESH_SEC = 20;
 let realState = null;
 let viewData = null;      // realState, or a preview clone of it
 let lastMeta = null;
 let fetchFailed = false;
 let fetching = false;
 let previewMode = 'live';
-let countdown = 60;
+let countdown = REFRESH_SEC;
 let currentFilter = 'all';
 let searchText = '';
 let currentProject = '';  // '' = every project
@@ -333,19 +381,19 @@ async function fetchState() {
     const resp = await fetch(url, { cache: 'no-store' });
     const json = await resp.json();
     if (PUBLIC_MODE) {
-      lastMeta = { ssh_connected: true, public_mode: true, next_refresh_in_sec: 120 };
+      lastMeta = { ssh_connected: true, public_mode: true, next_refresh_in_sec: REFRESH_SEC };
       fetchFailed = false;
       realState = json.data || json;
-      countdown = 120;
+      countdown = REFRESH_SEC;
     } else {
       lastMeta = json;
       fetchFailed = false;
       if (json.data) realState = json.data;
-      countdown = json.next_refresh_in_sec || 60;
+      countdown = json.next_refresh_in_sec || REFRESH_SEC;
     }
   } catch (e) {
     fetchFailed = true;
-    countdown = 60;
+    countdown = REFRESH_SEC;
   } finally {
     fetching = false;
     $('btn-refresh').disabled = false;
@@ -2604,7 +2652,8 @@ function drawOffice(now) {
 
 function fitCanvas() {
   const stage = $('stage');
-  const w = Math.floor(Math.min(stage.clientWidth - 22, (stage.clientHeight - 22) * VW / VH));
+  const pad = (document.body.classList.contains('force-landscape') || window.innerHeight <= 540) ? 8 : 22;
+  const w = Math.floor(Math.min(stage.clientWidth - pad, (stage.clientHeight - pad) * VW / VH));
   if (w < 60) return;
   const bw = Math.min(3360, Math.round(w * Math.min(3, window.devicePixelRatio || 1)));
   const bh = Math.round(bw * VH / VW);
@@ -2637,6 +2686,9 @@ function activate(id) {
 }
 function toLogical(ev) {
   const r = canvas.getBoundingClientRect();
+  if (document.body.classList.contains('force-landscape')) {
+    return { x: (ev.clientY - r.top) * VW / r.height, y: (r.right - ev.clientX) * VH / r.width };
+  }
   return { x: (ev.clientX - r.left) * VW / r.width, y: (ev.clientY - r.top) * VH / r.height };
 }
 canvas.addEventListener('pointermove', ev => { mouse = ev.pointerType === 'touch' ? null : toLogical(ev); });
@@ -2683,6 +2735,28 @@ $('preview-mode').innerHTML = PREVIEWS.map(([id, label]) => `<option value="${id
 $('preview-mode').addEventListener('change', ev => setPreview(ev.target.value));
 $('btn-refresh').addEventListener('click', fetchState);
 
+function setForceLandscape(on) {
+  document.body.classList.toggle('force-landscape', on);
+  $('btn-landscape').textContent = on ? '📱 退出横屏' : '📱 横屏';
+  try { localStorage.setItem('buyu-office-force-land', on ? '1' : '0'); } catch {}
+  requestAnimationFrame(() => { fitCanvas(); setTimeout(fitCanvas, 60); });
+}
+$('btn-landscape').addEventListener('click', () => {
+  const next = !document.body.classList.contains('force-landscape');
+  setForceLandscape(next);
+});
+try {
+  if (localStorage.getItem('buyu-office-force-land') === '1' && window.innerWidth < window.innerHeight) {
+    setForceLandscape(true);
+  }
+} catch {}
+window.addEventListener('orientationchange', () => {
+  if (window.innerWidth > window.innerHeight && document.body.classList.contains('force-landscape')) {
+    setForceLandscape(false);
+  }
+  setTimeout(fitCanvas, 120);
+});
+
 window.addEventListener('resize', fitCanvas);
 new ResizeObserver(fitCanvas).observe($('stage'));
 fitCanvas();
@@ -2698,10 +2772,14 @@ function loop(ms) {
 requestAnimationFrame(loop);
 
 setInterval(() => {
+  if (document.hidden) return;
   countdown = Math.max(0, countdown - 1);
   $('cooldown').textContent = countdown > 0 ? `${countdown}s` : '同步中';
   if (countdown === 0) fetchState();
 }, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && countdown <= 2) fetchState();
+});
 
 renderUI();
 fetchState();
