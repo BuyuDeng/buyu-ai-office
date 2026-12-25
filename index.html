@@ -2332,7 +2332,10 @@ function drawSleeper(d, i, n, f) {
   R(bx, 453, len, 4, pal.d);
   R(bx - 2, 434 - b, 9, 6, pal.S);
   R(x + 4, 468, 92, 14, '#1b2036');
-  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${d.state === 'sleepy' ? '打瞌睡' : '补觉中'}`, x + 50, 475, 9.5, '#ffffff');
+  const q0 = agentOf(viewData, d.key).quota || {};
+  const is5hNap = d.key === 'claude' && (q0.rate_limited_5h || (q0.reset_5h_cst && parseCstTs(q0.reset_5h_cst) > Date.now()));
+  const sleepTag = is5hNap ? '补觉中' : '睡眠中';
+  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${sleepTag}`, x + 50, 475, 9.5, '#ffffff');
 }
 function fmtRemain(ms) {
   if (!Number.isFinite(ms) || ms <= 0) return '即将';
@@ -2386,9 +2389,9 @@ function drawSleepFx(d, i, n, f) {
   const rem = sleepRemain(d.key, q);
   const pref = rem.exact ? '剩' : '约剩';
   const dream = d.state === 'sleepy' && num(q.credits_balance) > 0
-    ? (rem.text ? `💭 ${pref}${rem.text} · ⚡${q.credits_balance}cr` : `💭 ⚡${q.credits_balance}cr`)
-    : (rem.kind === '5h' ? `💭 5h限流 · ${pref}${rem.text}恢复`
-      : (rem.text ? `💭 ${pref}${rem.text}重置` : '💭 等重置...'));
+    ? (rem.text ? `💭 1w睡眠 · ${pref}${rem.text} · ⚡${q.credits_balance}cr` : `💭 1w睡眠 · ⚡${q.credits_balance}cr`)
+    : (rem.kind === '5h' ? `💭 5h补觉 · ${pref}${rem.text}恢复`
+      : (rem.text ? `💭 1w睡眠 · ${pref}${rem.text}重置` : '💭 睡眠等重置...'));
   const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(x + 62, VW - w / 2 - 6), y = 350 + Math.round(Math.sin(f / 22 + i) * 2) - (n > 1 && i === 1 ? 26 : 0);
   const l = cx - w / 2;
   R(x + 36, 393, 4, 4, '#fff8ff'); R(x + 41, 383, 6, 6, '#fff8ff');
