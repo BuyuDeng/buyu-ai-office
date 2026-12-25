@@ -258,13 +258,14 @@
   <header class="hud">
     <div class="brand"><span aria-hidden="true">🏢</span>Buyu的AI公司</div>
     <span class="chip" id="ssh-pill"><span class="dot" id="ssh-dot"></span><span id="ssh-text">连接中...</span></span>
-    <button class="chip" data-open="claude" title="Claude 已用额度，点击查看详情">
+    <button class="chip" data-open="claude" title="Claude 5h 与 1w 已用额度，点击查看详情">
       <span style="color:var(--claude)">Claude</span>
-      <small>5h</small><span class="mini"><i id="hud-c5"></i></span>
+      <small>5h</small><span class="mini"><i id="hud-c5"></i></span><span class="mono" id="hud-c5t">--</span>
       <small>1w</small><span class="mini"><i id="hud-c1"></i></span><span class="mono" id="hud-c1t">--</span>
     </button>
-    <button class="chip" data-open="codex" title="Codex 已用额度与剩余 Credits，点击查看详情">
+    <button class="chip" data-open="codex" title="Codex 5h、1w 已用额度与剩余 Credits，点击查看详情">
       <span style="color:var(--codex)">Codex</span>
+      <small>5h</small><span class="mini"><i id="hud-x5"></i></span><span class="mono" id="hud-x5t">--</span>
       <small>1w</small><span class="mini"><i id="hud-x1"></i></span><span class="mono" id="hud-x1t">--</span>
       <span class="mono" id="hud-cr">⚡--</span>
     </button>
@@ -285,7 +286,7 @@
     <button class="chip" data-open="codex"><kbd>3</kbd>🟢 Codex<span class="dot" id="dock-codex"></span></button>
     <button class="chip" data-open="board"><kbd>4</kbd>📋 工单<span class="mono" id="dock-runs">0</span></button>
     <button class="chip" data-open="slurm"><kbd>5</kbd>🖥️ 算力<span class="mono" id="dock-jobs">C:0 G:0</span></button>
-    <button class="chip" data-open="lounge"><kbd>6</kbd>🛏️ 卧室</button>
+    <button class="chip" data-open="lounge"><kbd>6</kbd>🛏️ 卧室·餐厅</button>
     <button class="chip" data-open="ledger"><kbd>7</kbd>📁 项目档案</button>
     <button class="chip" data-open="workflow"><kbd>8</kbd>🧭 流程 SOP</button>
     <span class="dock-info mono"><span id="host-info">--</span> · 同步 <span id="last-sync">--</span></span>
@@ -314,9 +315,10 @@ const $ = id => document.getElementById(id);
 const PREVIEWS = [
   ['live', '🟢 实时 Sherlock 数据'],
   ['sim-working', '🎬 全员加班中'],
-  ['sim-codex-sleep', '🎬 Codex 没额度睡觉 → Claude 接管'],
-  ['sim-claude-sleep', '🎬 Claude 没额度睡觉 → Codex 接管'],
-  ['sim-all-sleep', '🎬 双方没额度睡觉 → Antigravity 全接管'],
+  ['sim-eat-sleep', '🎬 Claude 5h干饭 + Codex 1w睡眠'],
+  ['sim-codex-sleep', '🎬 Codex 1w睡觉 → Claude 接管'],
+  ['sim-claude-sleep', '🎬 Claude 1w睡觉 → Codex 接管'],
+  ['sim-all-sleep', '🎬 双方1w睡觉 → Antigravity 全接管'],
 ];
 // Only used so the preview modes still animate when the backend has no data yet.
 const OFFLINE_BASE = {
@@ -358,20 +360,26 @@ function buildViewData() {
     set('claude', 'working', 'claude-exec 三维浊积水道训练脚本');
     set('codex', 'working', 'codex-review 三维浊积水道挑刺中');
     d.failover = { mode: 'NORMAL', label: '[预览] 全员加班 · 三方满编协作中' };
+  } else if (previewMode === 'sim-eat-sleep') {
+    set('antigravity', 'working', '亲自全接管：Claude 干饭 + Codex 睡眠中');
+    set('claude', 'eating', '5h 限流 · 去餐厅干饭等恢复 🍜');
+    d.agents.claude.quota = { ...(d.agents.claude.quota || {}), rate_limited_5h: true };
+    set('codex', 'sleeping', '1w 主池归零 · 回卧室深度睡眠中 Zzz');
+    d.failover = { mode: 'ALL_SLEEPING', label: '[预览] Claude 5h干饭 + Codex 1w睡眠 · Antigravity 全接管' };
   } else if (previewMode === 'sim-codex-sleep') {
     set('antigravity', 'working', '把审稿工单改派给 Claude');
     set('claude', 'working', '已接管双岗：编码 + 独立只读审稿');
-    set('codex', 'sleeping', '主池 & Credits 归零 · 沙发深度补觉中 Zzz');
-    d.failover = { mode: 'CLAUDE_FAILOVER', label: '[预览] Codex 没额度去睡觉了 · Claude 接管全部任务' };
+    set('codex', 'sleeping', '1w 额度归零 · 回卧室深度睡眠中 Zzz');
+    d.failover = { mode: 'CLAUDE_FAILOVER', label: '[预览] Codex 没额度回卧室睡觉了 · Claude 接管全部任务' };
   } else if (previewMode === 'sim-claude-sleep') {
     set('antigravity', 'working', '把研发工单改派给 Codex');
-    set('claude', 'sleeping', 'Claude 额度耗尽 · 沙发补觉中 Zzz');
+    set('claude', 'sleeping', '1w 额度耗尽 · 回卧室睡眠中 Zzz');
     set('codex', 'working', '已接管双岗：规划编码 + 自审杂活');
-    d.failover = { mode: 'CODEX_FAILOVER', label: '[预览] Claude 没额度去睡觉了 · Codex 接管全部任务' };
+    d.failover = { mode: 'CODEX_FAILOVER', label: '[预览] Claude 没额度回卧室睡觉了 · Codex 接管全部任务' };
   } else if (previewMode === 'sim-all-sleep') {
     set('antigravity', 'working', '亲自全接管：直接 SSH 研发 + 自审 + Slurm');
-    set('claude', 'sleeping', '额度耗尽 · 沙发睡觉 Zzz');
-    set('codex', 'sleeping', '额度耗尽 · 躺平睡觉 Zzz');
+    set('claude', 'sleeping', '1w 额度耗尽 · 卧室睡觉 Zzz');
+    set('codex', 'sleeping', '1w 额度耗尽 · 卧室睡觉 Zzz');
     d.failover = { mode: 'ALL_SLEEPING', label: '[预览] Claude & Codex 均休眠 · Antigravity 亲自全接管' };
   }
   return d;
@@ -420,7 +428,7 @@ function detectRealCouriers(data) {
         queueRealCourier({ from: worker, to: 'antigravity', carryText: `✅ 审稿通过: ${proj}`, handText: `✅ GO! ${proj}`, spark: '#34d399', style: 'working' });
       } else if (r.verdict === 'Fix-First') {
         queueRealCourier({ from: worker, to: 'antigravity', carryText: `⚠️ Fix-First: ${proj}`, handText: `⚠️ 退回修改: ${proj}`, spark: '#f87171', style: 'away' });
-        if (worker === 'codex' && !isAsleep(agentOf(data, 'claude'))) {
+        if (worker === 'codex' && !isResting(agentOf(data, 'claude'))) {
           queueRealCourier({ from: 'codex', to: 'claude', carryText: `🔧 返工单 → ${proj}`, handText: `🔧 修好再交: ${proj}`, spark: '#fbbf24', style: 'away' });
         }
       } else if (r.status === 'failed' || (r.exit_code && String(r.exit_code) !== '0')) {
@@ -492,19 +500,23 @@ function jobsByKind(d) {
 }
 function projectOf(r) { return String(r.project || '未归档'); }
 function isAsleep(a) { return a.state === 'sleeping' || a.state === 'sleepy'; }
+function isEating(a) { return a.state === 'eating'; }
+function isResting(a) { return isAsleep(a) || isEating(a); }
 
 function claudeQuota(d) {
   const q = agentOf(d, 'claude').quota || {};
   const known = q['1w_used_pct'] != null;
   const pct5 = q.rate_limited_5h ? 100 : (q['5h_pct'] != null ? clampPct(q['5h_pct']) : clampPct(num(q['5h_usd']) / 18 * 100));
+  const resetNote = q.last_5h_reset_cst ? ` · ${q.last_5h_reset_cst} 已重置` : '';
   return {
     known,
     pct5,
+    short5: !known ? '--' : (q.rate_limited_5h ? '100%' : `${Math.round(pct5)}%`),
     txt5: !known ? '--' : (q.rate_limited_5h
       ? `已满 · ${(q.reset_5h_cst || '').split(' ')[1] || ''} 恢复`
       : (PUBLIC_MODE
-        ? (q['5h_runs'] === 0 ? '满血 (0 次)' : `活跃 (${num(q['5h_runs'])} 次)`)
-        : (q['5h_runs'] === 0 ? '$0.00 (满血)' : `$${num(q['5h_usd']).toFixed(2)} (${num(q['5h_runs'])} 次)`))),
+        ? (q['5h_runs'] === 0 ? `0% (满血${resetNote})` : `~${Math.round(pct5)}% (${num(q['5h_runs'])} 次)`)
+        : (q['5h_runs'] === 0 ? `$0.00 (满血${resetNote})` : `$${num(q['5h_usd']).toFixed(2)} (${num(q['5h_runs'])} 次)`))),
     pct1: clampPct(q['1w_used_pct']),
     short1: known ? `~${q['1w_used_pct']}%` : '--',
     txt1: !known ? '--' : (PUBLIC_MODE
@@ -515,8 +527,14 @@ function claudeQuota(d) {
 function codexQuota(d) {
   const q = agentOf(d, 'codex').quota || {};
   const known = q['1w_used_pct'] != null;
+  const has5h = q.has_5h_window && q['5h_used_pct'] != null;
   const hasCr = q.credits_balance != null;
   return {
+    has5h,
+    pct5: has5h ? clampPct(q['5h_used_pct']) : 0,
+    short5: has5h ? `${Math.round(num(q['5h_used_pct']))}%` : (known ? '无限制' : '--'),
+    txt5: has5h ? `${q['5h_used_pct']}%` : (known ? `Pro 未单设上限 (${num(q['5h_runs'])} 次)` : '--'),
+    reset5: q.reset_5h_cst || '--',
     pct1: clampPct(q['1w_used_pct']),
     txt1: known ? `${q['1w_used_pct']}%` : '--',
     reset: q.reset_cst || '--',
@@ -542,6 +560,7 @@ function runKind(r) {
 const STATE_TAG = {
   working: ['工作中', 't-ok', 'ok'],
   idle: ['待命', 't-run', 'ok'],
+  eating: ['干饭中 🍜', 't-warn', 'warn'],
   sleepy: ['打瞌睡 · 剩 Credits', 't-warn', 'warn'],
   sleeping: ['睡觉中 💤', 't-sleep', 'err'],
 };
@@ -579,8 +598,11 @@ function renderUI() {
     const cq = claudeQuota(d);
     const xq = codexQuota(d);
     setBar('hud-c5', cq.pct5, useColor(cq.pct5, 'var(--ok)'));
+    $('hud-c5t').textContent = cq.short5;
     setBar('hud-c1', cq.pct1, useColor(cq.pct1, 'var(--claude)'));
     $('hud-c1t').textContent = cq.short1;
+    setBar('hud-x5', xq.pct5, useColor(xq.pct5, 'var(--ok)'));
+    $('hud-x5t').textContent = xq.short5;
     setBar('hud-x1', xq.pct1, useColor(xq.pct1, 'var(--codex)'));
     $('hud-x1t').textContent = xq.txt1;
     $('hud-cr').textContent = `⚡${xq.crTxt}`;
@@ -630,7 +652,11 @@ function claudeMeters(d) {
 }
 function codexMeters(d) {
   const q = codexQuota(d);
-  return meter(`1w 主额度 · 已用（重置 ${q.reset}）`, q.txt1, q.pct1, useColor(q.pct1, 'var(--codex)')) +
+  const label5 = q.has5h
+    ? `5h 滚动窗口 · 已用（模型实报 · 重置 ${q.reset5}）`
+    : '5h 滚动窗口 · 实时监听';
+  return meter(label5, q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) +
+    meter(`1w 主额度 · 已用（模型实报 · 重置 ${q.reset}）`, q.txt1, q.pct1, useColor(q.pct1, 'var(--codex)')) +
     meter('备用 Credits 油箱 · 剩余', `${q.crTxt} Credits`, q.crPct, 'var(--codex)');
 }
 
@@ -794,7 +820,7 @@ const VIEWS = {
     html(d) { return jobTabs(d) + jobSections(d); },
   },
   lounge: {
-    title: '🛏️ 卧室 · 额度与兜底指挥台', sub: '5h 补觉 · 1w 睡眠 · 额度兜底路由',
+    title: '🛏️ 卧室 & 🍜 餐厅 · 额度与兜底指挥台', sub: '5h 餐厅干饭 · 1w 卧室睡眠 · 额度兜底路由',
     html(d) {
       return `<div class="gauges">
           <section><h3>🟠 Claude ${stateTag(agentOf(d, 'claude'))}</h3>${claudeMeters(d)}</section>
@@ -827,7 +853,7 @@ const VIEWS = {
         ${stageHtml('var(--claude)', '② 🟠 Claude · 研发', '先出只读方案，再在独立 feature 分支上实现。')}
         ${stageHtml('var(--codex)', '③ 🟢 Codex · 挑刺', '结论为 <span class="tag t-ok">Go</span> 或 <span class="tag t-err">Fix-First</span>。Fix-First 退回 Claude 修改，Go 才能往下走。')}
         ${stageHtml('var(--info)', '④ 🖥️ Sherlock · CPU/GPU', '生产 sbatch 需明确授权，并先通过审查。')}
-        <h3>额度兜底：没额度就睡觉，另一位接双岗</h3>${routesHtml(d)}
+        <h3>额度兜底：5h 去餐厅干饭，1w 回卧室睡觉，另一位接双岗</h3>${routesHtml(d)}
         <h3>当前概况</h3><dl class="kv">
           <dt>研究方向</dt><dd>三维浊积水道建模</dd>
           <dt>主机</dt><dd class="mono">${esc(d.host)}</dd>
@@ -1176,6 +1202,30 @@ const CAT_SIT = [
   '.KKKKKKK.k',
   '.KK.K.KKk.',
 ];
+const CAT_EAT = [
+  [
+    '..k.............',
+    '.k..............',
+    '.k..KKKKKK......',
+    '..kKKKkkKKKK....',
+    '..KKKKkkKKKKK.K.',
+    '..KKKKKKKKKKKKKK',
+    '..KKKKKKKKKKDKpK',
+    '..KK.KK...KK.KK.',
+    '..KK.KK...KK....',
+  ],
+  [
+    '.k..............',
+    'k...............',
+    '.k..KKKKKK..K.K.',
+    '..kKKKkkKKKKKKK.',
+    '..KKKKkkKKKKKDK.',
+    '..KKKKKKKKKKKpK.',
+    '..KKKKKKKKKKK...',
+    '..KK.KK...KK....',
+    '..KK.KK...KK....',
+  ],
+];
 const CAT_PAL = { K: '#f6ead2', k: '#dd8a3e', D: '#3b2a20', p: '#f08a9b' };
 // Shiba with a corgi's legs. Frame 0/1 swap both the feet and the tail wag.
 const DOG_WALK = [0, 1].map(i => [
@@ -1212,6 +1262,34 @@ const DOG_NAP = [
   'WGGGGGGGGGWWWDWWW',
   '.GGGWWWWGGGWWWWW.',
   '..WWW..WWW.......',
+];
+const DOG_EAT = [
+  [
+    'WW...............',
+    '.GG..............',
+    '.GG..GGGGG.......',
+    '..GGGGGGGGGG.....',
+    '..GGGGGGGGGG.G..G',
+    '..GGWWWWGGGGGGGGG',
+    '..GGWWWWGGCCGGDGG',
+    '...GGGGGGCCCWWWDW',
+    '...gg.GG..GGWWpWW',
+    '...WW.WW..WW.WWW.',
+    '...WW.WW..WW.....',
+  ],
+  [
+    '.................',
+    '.WW..............',
+    'WGG..GGGGG...G..G',
+    '..GGGGGGGGGGGGGGG',
+    '..GGGGGGGGGGGGDGG',
+    '..GGWWWWGGCCWWWDW',
+    '..GGWWWWGGCCWWpWW',
+    '...GGGGGGGG..WWW.',
+    '...gg.GG..GG.....',
+    '...WW.WW..WW.....',
+    '...WW.WW..WW.....',
+  ],
 ];
 const DOG_PAL = { G: '#e8942f', g: '#c06f1f', W: '#fff1d6', D: '#33211a', p: '#ff7f96', C: '#2f9fd8' };
 const DOG_PAL_SHUT = { ...DOG_PAL, p: DOG_PAL.W };      // tongue in
@@ -1352,68 +1430,65 @@ function paintRoom() {
   // Embroidered pet-corner tag right on its own carpet (not hanging on server room!)
   R(942, 234, 72, 15, '#2b4038'); T('🐾 宠物角', 978, 242, 9.5, '#d7f3ec');
 
-  // 🐱 Compact Cat Nest (left of pet corner) centered at (912, 304)
-  R(862, 294, 18, 5, 'rgba(30,20,15,.28)');
-  R(868, 256, 7, 40, '#c89d6c'); R(863, 291, 16, 5, '#96643b'); R(862, 252, 18, 5, '#e894b2');
-  R(879, 257, 2, 12, '#e5d4b3'); R(875, 269, 9, 4, '#63b3ed');
-  R(884, 314, 56, 7, 'rgba(20,15,20,.28)');
-  R(886, 290, 52, 25, '#c96a8d'); R(884, 294, 56, 17, '#e894b2');
-  R(891, 294, 42, 15, '#fff1f5'); R(893, 298, 38, 10, '#fde2eb');
-  R(942, 308, 12, 6, '#ffffff'); R(944, 309, 8, 3, '#dbeafe');
-  R(889, 326, 46, 13, '#1b2036'); T('🐱 猫窝', 912, 333, 9, '#ffd3ea');
+  // 🐱 Compact Cat Nest (left of pet corner) centered at (906, 304)
+  R(860, 294, 16, 5, 'rgba(30,20,15,.28)');
+  R(866, 256, 6, 40, '#c89d6c'); R(861, 291, 15, 5, '#96643b'); R(860, 252, 17, 5, '#e894b2');
+  R(876, 257, 2, 11, '#e5d4b3'); R(872, 268, 8, 4, '#63b3ed');
+  R(880, 312, 52, 6, 'rgba(20,15,20,.28)');
+  R(882, 288, 48, 25, '#c96a8d'); R(880, 292, 52, 17, '#e894b2');
+  R(887, 292, 38, 15, '#fff1f5'); R(889, 296, 34, 10, '#fde2eb');
+  R(883, 325, 46, 13, '#1b2036'); T('🐱 猫窝', 906, 332, 9, '#ffd3ea');
 
-  // 🐶 Compact Dog House & Bed (right of pet corner) centered at (1030, 304)
-  R(988, 315, 84, 7, 'rgba(20,15,20,.3)');
-  R(992, 266, 76, 50, '#8a5a36'); R(996, 270, 68, 44, '#a8713f');
-  R(986, 260, 88, 7, '#c4513f'); R(994, 253, 72, 7, '#d9644f'); R(1004, 247, 52, 6, '#e87a64');
-  R(1004, 276, 52, 39, '#2b2024'); R(1010, 271, 40, 7, '#2b2024');
-  R(1006, 296, 48, 19, '#2d8a7b'); R(1010, 300, 40, 12, '#d7f3ec');
-  R(972, 308, 14, 8, '#3b82f6'); R(974, 305, 10, 3, '#fffaf0');
-  R(1007, 326, 46, 13, '#1b2036'); T('🐶 狗窝', 1030, 333, 9, '#a7f3d0');
+  // 🐟 Cat Feeding Mat right next to Cat Nest (x: 936..972, y: 298..322)
+  R(936, 298, 36, 24, '#f7d6c1'); R(938, 300, 32, 20, '#fce6d6');
+  // Cat kibble bowl (pink rim + heaped brown kibble + tiny fish highlight)
+  R(942, 313, 18, 4, 'rgba(30,20,15,.25)');
+  R(942, 306, 18, 9, '#e86f9a'); R(944, 305, 14, 4, '#ffacc7');
+  R(945, 303, 12, 4, '#9a5b2c'); R(947, 302, 8, 2, '#c88044'); R(950, 303, 3, 2, '#fde68a');
+  // Cat water dish (sky blue)
+  R(962, 308, 8, 7, '#60a5fa'); R(963, 307, 6, 3, '#dbeafe');
 
-  // 🌊 3D Turbidite Channel Sandbox Display Table (bottom middle-right, y: 400..532)
-  paintSandboxTable();
+  // 🐶 Compact Dog House & Bed (right of pet corner) centered at (1022, 306)
+  R(986, 314, 72, 6, 'rgba(20,15,20,.3)');
+  R(990, 266, 64, 49, '#8a5a36'); R(994, 270, 56, 43, '#a8713f');
+  R(984, 260, 76, 7, '#c4513f'); R(992, 253, 60, 7, '#d9644f'); R(1002, 247, 40, 6, '#e87a64');
+  R(1002, 276, 40, 38, '#2b2024'); R(1008, 271, 28, 7, '#2b2024');
+  R(1004, 296, 36, 18, '#2d8a7b'); R(1008, 300, 28, 11, '#d7f3ec');
+  R(999, 325, 46, 13, '#1b2036'); T('🐶 狗窝', 1022, 332, 9, '#a7f3d0');
+
+  // 🦴 Dog Feeding Mat right next to Dog House (x: 1058..1096, y: 298..324)
+  R(1058, 298, 38, 26, '#c8e4f5'); R(1060, 300, 34, 22, '#e0f1fc');
+  // Dog kibble bowl (deep blue bowl + heaped dog food + tiny white bone badge)
+  R(1063, 314, 20, 4, 'rgba(30,20,15,.25)');
+  R(1063, 305, 20, 11, '#2563eb'); R(1065, 304, 16, 4, '#60a5fa');
+  R(1066, 301, 14, 5, '#8a4c22'); R(1068, 300, 10, 3, '#b86c36');
+  R(1070, 310, 6, 2, '#fffaf0'); R(1069, 309, 2, 4, '#fffaf0'); R(1075, 309, 2, 4, '#fffaf0');
+  // Dog water bowl
+  R(1085, 308, 9, 8, '#38bdf8'); R(1086, 307, 7, 3, '#e0f2fe');
+
+  // 🍜 Cozy Dining Area (5h rate-limit eating zone, y: 394..544)
+  paintDiningArea();
 
   // Independent full-height Bedroom wing (x: 1112..1380, y: 0..560)
   paintBedroomBg();
 }
 
-function paintSandboxTable() {
-  const x = 868, y = 414, w = 216, h = 92;
-  // Soft showcase rug + table shadow
-  R(x - 14, y - 14, w + 28, h + 38, '#28334e');
-  R(x - 10, y - 10, w + 20, h + 30, '#334162');
-  R(x - 4, y + h + 6, w + 8, 10, 'rgba(15,10,25,.42)');
-  // Oak museum table legs & base frame
-  R(x + 6, y + h - 8, 12, 20, '#5a3820'); R(x + w - 18, y + h - 8, 12, 20, '#5a3820');
-  R(x, y, w, h, '#754b2d'); R(x, y, w, 4, '#c08a55'); R(x, y + h - 4, w, 4, '#4b2f1c');
-  // Recessed glass sandbox basin
-  R(x + 8, y + 8, w - 16, h - 20, '#1a243b');
-  // 3D geological block diagram: stratified subsurface layers + meandering turbidite channel!
-  const bx = x + 16, by = y + 14, bw = w - 32;
-  // Top surface (seabed / sedimentary plain)
-  R(bx, by, bw, 32, '#d8c28e');
-  for (let gx = bx + 12; gx < bx + bw - 4; gx += 18) R(gx, by, 1, 32, 'rgba(110,85,45,.22)');
-  for (let gy = by + 10; gy < by + 30; gy += 10) R(bx, gy, bw, 1, 'rgba(110,85,45,.22)');
-  // Meandering turbidite channel belt (golden sand lobes + blue thalweg)
-  R(bx + 4, by + 16, 36, 10, '#e8a33d'); R(bx + 36, by + 10, 40, 11, '#f0b44c');
-  R(bx + 72, by + 16, 44, 11, '#e8a33d'); R(bx + 112, by + 8, 42, 12, '#f0b44c');
-  R(bx + 148, by + 13, 32, 10, '#e8a33d');
-  // Deep blue active turbidite axis inside channel
-  R(bx + 6, by + 19, 32, 4, '#38bdf8'); R(bx + 38, by + 13, 36, 4, '#60a5fa');
-  R(bx + 74, by + 19, 40, 4, '#38bdf8'); R(bx + 114, by + 12, 38, 4, '#60a5fa');
-  R(bx + 150, by + 16, 28, 4, '#38bdf8');
-  // Cross-section front face (stratigraphic layers + channel cut-fill + fault)
-  R(bx, by + 32, bw, 8, '#b58d52');
-  R(bx, by + 40, bw, 8, '#7e8fa6');
-  R(bx, by + 48, bw, 9, '#9c6e44');
-  // Embedded sand channel lenses in cross-section
-  R(bx + 44, by + 33, 28, 7, '#f5c25b'); R(bx + 118, by + 39, 34, 8, '#f0b44c');
-  // Subtle red dashed fault line on cross-section
-  for (let k = 0; k < 5; k++) R(bx + 94 + k * 2, by + 33 + k * 5, 2, 3, '#f87171');
-  // Brass nameplate on front rim of display table
-  R(x + 42, y + h - 15, 132, 14, '#1b2036'); R(x + 43, y + h - 14, 130, 12, '#242d4a');
-  T('🌊 三维浊积水道沙盘', x + w / 2, y + h - 8, 9.5, '#ffe58a');
+function paintDiningArea() {
+  const rx = 854, ry = 394, rw = 248, rh = 150;
+  // Warm terracotta checkered café rug
+  R(rx, ry, rw, rh, '#6e342b');
+  R(rx + 4, ry + 4, rw - 8, rh - 8, '#8d4337');
+  for (let gx = rx + 8; gx < rx + rw - 8; gx += 16) {
+    for (let gy = ry + 8; gy < ry + rh - 8; gy += 16) {
+      if (((gx - rx) / 16 + (gy - ry) / 16) % 2 === 0) {
+        R(gx, gy, Math.min(16, rx + rw - 8 - gx), Math.min(16, ry + rh - 8 - gy), '#a35141');
+      }
+    }
+  }
+  R(rx + 6, ry + 6, rw - 12, 2, '#f4d3a1'); R(rx + 6, ry + rh - 8, rw - 12, 2, '#f4d3a1');
+  // Dining zone nameplate at bottom edge of rug
+  R(rx + 56, ry + rh - 18, 136, 15, '#1b2036'); R(rx + 57, ry + rh - 17, 134, 13, '#2b2038');
+  T('🍜 餐厅 · 5h干饭区', rx + rw / 2, ry + rh - 10, 9.5, '#ffe58a');
 }
 
 function paintBedroomBg() {
@@ -1939,14 +2014,6 @@ function drawServers(kinds, f) {
   R(846, 0, 266, 6, '#98a6c4'); R(846, 196, 266, 4, '#98a6c4');
   R(980, 6, 5, 190, '#98a6c4'); R(980, 6, 1, 190, '#d3dcec');
   R(988, 102, 3, 20, '#d3dcec');
-
-  // Subtle animated observation well markers on the 3D Turbidite Sandbox
-  const wells = [[914, 442], [976, 446], [1028, 440]];
-  wells.forEach(([wx, wy], i) => {
-    const pulse = Math.floor((f + i * 18) / 14) % 2;
-    R(wx, wy - 12, 2, 12, '#e2e8f0');
-    R(wx - 2, wy - 15, 6, 4, pulse ? '#ffd166' : '#38bdf8');
-  });
 }
 function drawNeonSign(f) {
   const on = f % 230 > 5 && f % 230 !== 11;
@@ -2019,7 +2086,7 @@ function drawDesk(d, a, seated, doubleDuty, f) {
   // Monitor
   R(x + 36, DY - 5, 12, 8, '#59658a'); R(x + 28, DY + 2, 28, 3, '#59658a');
   R(x + 8, DY - 49, 66, 45, '#1c2338'); R(x + 8, DY - 49, 66, 2, '#4a5781');
-  drawScreen(d.key, x + 12, DY - 45, 58, 36, working, isAsleep(a), f);
+  drawScreen(d.key, x + 12, DY - 45, 58, 36, working, isResting(a), f);
   if (working) R(x + 4, DY - 53, 74, 53, `rgba(${look.rgb},.08)`);
 
   // Desk props
@@ -2054,7 +2121,7 @@ function drawDesk(d, a, seated, doubleDuty, f) {
     else { R(cx + 11, DY - 7, 10, 8, pal.d); R(cx + 9, DY, 8, 4, pal.S); }
   }
   R(mx, my, 10, 10, '#ffffff'); R(mx + 10, my + 2, 3, 5, '#d5ddea'); R(mx, my + 5, 10, 2, `rgb(${look.rgb})`);
-  if (!isAsleep(a)) for (let i = 0; i < 3; i++) {
+  if (!isResting(a)) for (let i = 0; i < 3; i++) {
     const t = ((f + i * 20) % 60) / 60;
     R(mx + 3 + Math.sin(t * 5 + i) * 2, my - 3 - t * 13, 2, 3, `rgba(255,255,255,${(0.55 * (1 - t)).toFixed(2)})`);
   }
@@ -2141,7 +2208,7 @@ function realCourierPose(key, now) {
 function courierPose(key, t) {
   if (previewMode === 'live') return null;
   let targets = [];
-  if (key === 'antigravity') targets = ['claude', 'codex'].filter(k => !isAsleep(agentOf(viewData, k)));
+  if (key === 'antigravity') targets = ['claude', 'codex'].filter(k => !isResting(agentOf(viewData, k)));
   else if (key === 'claude' && agentOf(viewData, 'codex').state === 'working') targets = ['codex'];
   if (!targets.length) return null;
   const CYCLE = 24, SIT = 10, HAND = 1.8, SPEED = 95;
@@ -2323,7 +2390,7 @@ function updateMeet(now) {
   if (now < meetAt || !viewData || calm.matches) return;
   const free = Object.keys(LIFE).filter(k => {
     const L = LIFE[k], a = agentOf(viewData, k);
-    return L.state === 'idle' && a.state !== 'working' && !isAsleep(a) && (L.mode === 'desk' || (L.mode === 'stay' && L.until - now < 2));
+    return L.state === 'idle' && a.state !== 'working' && !isResting(a) && (L.mode === 'desk' || (L.mode === 'stay' && L.until - now < 2));
   });
   if (free.length < 2) return;
   const chat = pick(CHATS.filter(c => !c.who || c.who.every(k => free.includes(k))));
@@ -2342,15 +2409,15 @@ function updateMeet(now) {
 // Returns the live pose of an agent that is away from its desk, or null when seated/asleep.
 function lifePose(key, now) {
   const a = agentOf(viewData, key), L = LIFE[key];
-  const state = a.state === 'working' ? 'working' : (isAsleep(a) ? 'asleep' : 'idle');
+  const state = a.state === 'working' ? 'working' : (isResting(a) ? 'resting' : 'idle');
   if (L.state !== state) {
-    // Work and sleep win at once: vanish in a puff wherever the stroll had got to.
+    // Work, eating, and sleep win at once: vanish in a puff wherever the stroll had got to.
     if (L.pose && !calm.matches) puffs.push({ x: L.pose.x, y: L.pose.y, t: now });
     L.state = state;
     L.since = now;
     sitDown(L, key, now + 2 + Math.random() * 6);
   }
-  if (state !== 'asleep') {
+  if (state !== 'resting') {
     const rc = realCourierPose(key, now);
     if (rc) { L.pose = rc; return L.pose; }
   }
@@ -2453,12 +2520,106 @@ function drawSleeper(d, i, n, f) {
   }
   R(bx, y + 41, len, 4, pal.d);
   R(bx - 2, y + 23 - b, 9, 6, pal.S);
-  // Nameplate on footboard
+  // Nameplate on footboard (Bedroom = 1w sleep)
   R(bed.x + 36, y + 52, 98, 13, '#1b2036');
-  const q0 = agentOf(viewData, d.key).quota || {};
-  const is5hNap = d.key === 'claude' && (q0.rate_limited_5h || (q0.reset_5h_cst && parseCstTs(q0.reset_5h_cst) > Date.now()));
-  const sleepTag = is5hNap ? '补觉中' : '睡眠中';
-  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · ${sleepTag}`, bed.x + 85, y + 59, 9.5, '#ffffff');
+  T(`${d.key === 'antigravity' ? 'Agy' : d.key === 'claude' ? 'Claude' : 'Codex'} · 睡眠中`, bed.x + 85, y + 59, 9.5, '#ffffff');
+}
+
+// ==================== COZY DINING TABLE (5h EATING) ====================
+const DINING_SEATS = {
+  claude: { cx: 928, y: 454, dish: 'ramen' },
+  codex:  { cx: 1028, y: 454, dish: 'bento' },
+};
+function diningSeatOf(key) { return DINING_SEATS[key] || DINING_SEATS.claude; }
+function drawDiningTable(eaters, f) {
+  const byKey = {};
+  eaters.forEach(d => { byKey[d.key] = d; });
+  const tx = 874, ty = 454, tw = 208, th = 46;
+
+  // 1. Two wooden dining chairs behind table + seated eating characters
+  ['claude', 'codex'].forEach((key, idx) => {
+    const seat = DINING_SEATS[key], cx = seat.cx;
+    // Wooden chair backrest
+    R(cx - 22, ty - 34, 44, 34, '#6b4226');
+    R(cx - 19, ty - 31, 38, 28, '#8a5a36');
+    R(cx - 15, ty - 26, 30, 5, '#6b4226');
+    R(cx - 15, ty - 16, 30, 5, '#6b4226');
+
+    const eater = byKey[key];
+    if (eater) {
+      const chew = Math.floor((f + idx * 13) / 10) % 2;
+      const lift = Math.floor((f + idx * 17) / 14) % 3;
+      const left = cx - 24, top = ty - 48 + chew;
+      drawTorso(key, left, ty - 14, 3);
+      drawHead(key, left, top, 3, { blink: lift === 2, dir: 0 });
+      // Animated happy munching mouth highlight when chewing
+      if (chew) R(left + 20, top + 30, 8, 3, '#f08a9b');
+      // Chopsticks lifting noodles/bite toward mouth!
+      const pal = LOOK[key].pal;
+      const armY = ty - 6 - (lift === 1 ? 6 : lift === 2 ? 10 : 0);
+      R(cx + 12, armY, 8, 8, pal.d); R(cx + 10, armY - 1, 6, 5, pal.S);
+      R(cx - 2, armY + 1, 14, 2, '#f5d08a');
+      R(cx - 4, armY + 4, 16, 2, '#f5d08a');
+      if (lift > 0) R(cx - 5, armY + 1, 5, 5, seat.dish === 'ramen' ? '#fde047' : '#fb923c');
+    }
+  });
+
+  // 2. Oak dining table in front of chairs/characters
+  R(tx - 4, ty + th + 6, tw + 8, 9, 'rgba(30,15,10,.36)');
+  R(tx + 8, ty + th - 4, 10, 16, '#5a3820'); R(tx + tw - 18, ty + th - 4, 10, 16, '#5a3820');
+  R(tx, ty, tw, th, '#a8713f');
+  R(tx, ty, tw, 4, '#d8a46c');
+  R(tx + 4, ty + 4, tw - 8, th - 12, '#c08a55');
+  R(tx, ty + th - 8, tw, 8, '#754b2d');
+  // Cream center table runner
+  R(tx + 78, ty + 3, 52, th - 11, '#fff5e1');
+  R(tx + 80, ty + 5, 48, th - 15, '#fde8c4');
+
+  // 3. Left place setting: Steaming Ramen Bowl (Claude)
+  const rx = 904, ry = 461;
+  R(rx - 4, ry + 1, 48, 28, '#e8d5b7'); // placemat
+  R(rx + 6, ry + 6, 28, 18, '#dc2626'); R(rx + 8, ry + 8, 24, 14, '#fef3c7'); // bowl & broth
+  R(rx + 10, ry + 10, 18, 9, '#facc15'); // noodles
+  R(rx + 11, ry + 10, 6, 5, '#7c2d12'); // chashu pork
+  R(rx + 22, ry + 11, 7, 6, '#ffffff'); R(rx + 24, ry + 13, 3, 3, '#f59e0b'); // soft-boiled egg
+  R(rx + 16, ry + 15, 5, 3, '#22c55e'); // scallions
+  R(rx + 36, ry + 7, 3, 18, '#8a5a36'); // chopsticks rest
+  // Rising ramen steam
+  for (let i = 0; i < 3; i++) {
+    const t = ((f + i * 22) % 66) / 66;
+    R(rx + 14 + i * 5 + Math.sin(t * 6 + i) * 2, ry + 4 - t * 18, 2, 3, `rgba(255,255,255,${(0.65 * (1 - t)).toFixed(2)})`);
+  }
+
+  // 4. Center teapot & two teacups
+  R(tx + 96, ty + 11, 16, 13, '#3b82f6'); R(tx + 99, ty + 8, 10, 4, '#93c5fd');
+  R(tx + 92, ty + 14, 4, 3, '#3b82f6'); R(tx + 112, ty + 13, 4, 6, '#1d4ed8');
+  R(tx + 84, ty + 23, 7, 6, '#ffffff'); R(tx + 85, ty + 24, 5, 2, '#6ee7b7');
+  R(tx + 117, ty + 23, 7, 6, '#ffffff'); R(tx + 118, ty + 24, 5, 2, '#6ee7b7');
+
+  // 5. Right place setting: Bento / Dumplings Platter (Codex)
+  const bx = 1004, by = 461;
+  R(bx - 4, by + 1, 48, 28, '#d7f3ec'); // placemat
+  R(bx + 5, by + 6, 30, 18, '#1e293b'); R(bx + 7, by + 8, 26, 14, '#fffaf0'); // bento box
+  R(bx + 8, by + 9, 11, 12, '#ffffff'); R(bx + 12, by + 13, 3, 3, '#ef4444'); // rice + plum
+  R(bx + 21, by + 9, 10, 5, '#fb923c'); // salmon/tempura
+  R(bx + 21, by + 16, 10, 5, '#4ade80'); // greens
+  R(bx + 37, by + 8, 3, 16, '#8a5a36'); // chopsticks
+  for (let i = 0; i < 2; i++) {
+    const t = ((f + i * 30 + 11) % 66) / 66;
+    R(bx + 14 + i * 10 + Math.sin(t * 5) * 2, by + 4 - t * 15, 2, 3, `rgba(255,255,255,${(0.55 * (1 - t)).toFixed(2)})`);
+  }
+}
+
+function drawEatFx(d, f) {
+  const seat = diningSeatOf(d.key);
+  const q = agentOf(viewData, d.key).quota || {};
+  const rem = sleepRemain(d.key, q);
+  const pref = rem.exact ? '剩' : '约剩';
+  const msg = rem.kind === '5h' && rem.text
+    ? `🍜 5h干饭 · ${pref}${rem.text}恢复`
+    : '🍜 5h干饭 · 炫完继续干活';
+  const y = seat.y - 54 + Math.round(Math.sin(f / 18) * 2);
+  drawBubble(msg, seat.cx, seat.cx, y, 'cute');
 }
 function fmtRemain(ms) {
   if (!Number.isFinite(ms) || ms <= 0) return '即将';
@@ -2478,9 +2639,15 @@ function parseCstTs(s) {
 function sleepRemain(key, q) {
   const now = Date.now();
   // Priority 1: exact live feedback from model / CLI telemetry
-  if (key === 'codex' && q && q.reset_cst) {
-    const ts = parseCstTs(q.reset_cst);
-    if (Number.isFinite(ts)) return { kind: '1w', exact: true, text: fmtRemain(ts - now) };
+  if (key === 'codex' && q) {
+    if (q.reset_5h_cst) {
+      const ts5 = parseCstTs(q.reset_5h_cst);
+      if (Number.isFinite(ts5) && ts5 > now) return { kind: '5h', exact: true, text: fmtRemain(ts5 - now) };
+    }
+    if (q.reset_cst) {
+      const ts = parseCstTs(q.reset_cst);
+      if (Number.isFinite(ts)) return { kind: '1w', exact: true, text: fmtRemain(ts - now) };
+    }
   }
   if (key === 'claude') {
     if (q && q.reset_5h_cst) {
@@ -2513,8 +2680,7 @@ function drawSleepFx(d, i, n, f) {
   const pref = rem.exact ? '剩' : '约剩';
   const dream = d.state === 'sleepy' && num(q.credits_balance) > 0
     ? (rem.text ? `💭 1w睡眠 · ${pref}${rem.text} · ⚡${q.credits_balance}cr` : `💭 1w睡眠 · ⚡${q.credits_balance}cr`)
-    : (rem.kind === '5h' ? `💭 5h补觉 · ${pref}${rem.text}恢复`
-      : (rem.text ? `💭 1w睡眠 · ${pref}${rem.text}重置` : '💭 睡眠等重置...'));
+    : (rem.text ? `💭 1w睡眠 · ${pref}${rem.text}重置` : '💭 1w睡眠等重置...');
   const w = textW(dream, 10.5) + 20, h = 24, cx = Math.min(bed.x + 92, VW - w / 2 - 6), y = by - 58 + Math.round(Math.sin(f / 22 + i) * 2);
   const l = cx - w / 2;
   R(x + 36, by - 17, 4, 4, '#fff8ff'); R(x + 41, by - 27, 6, 6, '#fff8ff');
@@ -2588,28 +2754,37 @@ function drawCactus(x, y) {
   R(x - 11, y - 18, 22, 18, '#c4623f'); R(x - 13, y - 21, 26, 5, '#d9774f');
 }
 
-const CAT_PATH = [[912, 308], [824, 308], [760, 424], [700, 542], [420, 550], [112, 540]];
-const CAT_SPEED = 45, CAT_NAP_S = 34, CAT_SIT_S = 17, CAT_STRETCH_S = 5;
+const CAT_NEST = [906, 306], CAT_EAT_PT = [934, 314];
+const CAT_PATH = [CAT_EAT_PT, [824, 314], [760, 424], [700, 542], [420, 550], [112, 540]];
+const CAT_SPEED = 45, CAT_NAP_S = 20, CAT_EAT_S = 11, CAT_SIT_S = 15, CAT_STRETCH_S = 4;
+const CAT_HOP_S = pathLen([CAT_NEST, CAT_EAT_PT]) / CAT_SPEED;
 const CAT_WALK_S = pathLen(CAT_PATH) / CAT_SPEED;
-const CAT_CYCLE = CAT_NAP_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_STRETCH_S;
-let catUntil = 0;
+const CAT_CYCLE = CAT_NAP_S + CAT_HOP_S + CAT_EAT_S + 2 * CAT_WALK_S + CAT_SIT_S + CAT_HOP_S + CAT_STRETCH_S;
+let catUntil = 0, catFeedUntil = 0, catEatForceUntil = 0;
 // When the cat next sits by the big plant; `from` is in the past if it is there already.
 function catVisit(now) {
-  const q = (now + 6) % CAT_CYCLE, sit = CAT_NAP_S + CAT_WALK_S;
+  const q = (now + 6) % CAT_CYCLE, sit = CAT_NAP_S + CAT_HOP_S + CAT_EAT_S + CAT_WALK_S;
   const from = now + sit - q + (q > sit + CAT_SIT_S ? CAT_CYCLE : 0);
   return { from, to: from + CAT_SIT_S };
 }
 function catPose(t) {
-  const SPEED = CAT_SPEED, walk = CAT_WALK_S, NAP = CAT_NAP_S, SIT = CAT_SIT_S;
+  if (t < catEatForceUntil) return { x: CAT_EAT_PT[0], y: CAT_EAT_PT[1], pose: 'eat' };
+  const SPEED = CAT_SPEED, walk = CAT_WALK_S;
   let q = (t + 6) % CAT_CYCLE;
-  if (q < NAP) return { x: 912, y: 308, pose: 'nap' };
-  q -= NAP;
+  if (q < CAT_NAP_S) return { x: CAT_NEST[0], y: CAT_NEST[1], pose: 'nap' };
+  q -= CAT_NAP_S;
+  if (q < CAT_HOP_S) return { ...along([CAT_NEST, CAT_EAT_PT], q * SPEED), pose: 'walk' };
+  q -= CAT_HOP_S;
+  if (q < CAT_EAT_S) return { x: CAT_EAT_PT[0], y: CAT_EAT_PT[1], pose: 'eat' };
+  q -= CAT_EAT_S;
   if (q < walk) return { ...along(CAT_PATH, q * SPEED), pose: 'walk' };
   q -= walk;
-  if (q < SIT) return { x: 112, y: 540, pose: 'sit' };
-  q -= SIT;
+  if (q < CAT_SIT_S) return { x: 112, y: 540, pose: 'sit' };
+  q -= CAT_SIT_S;
   if (q < walk) return { ...along(CAT_PATH.slice().reverse(), q * SPEED), pose: 'walk' };
-  return { x: 912, y: 308, pose: 'sit' };
+  q -= walk;
+  if (q < CAT_HOP_S) return { ...along([CAT_EAT_PT, CAT_NEST], q * SPEED), pose: 'walk' };
+  return { x: CAT_NEST[0], y: CAT_NEST[1], pose: 'sit' };
 }
 function drawCat(c, f) {
   const x = Math.round(c.x), y = Math.round(c.y);
@@ -2617,6 +2792,16 @@ function drawCat(c, f) {
     const b = Math.floor(f / 30) % 2;
     spr(CAT_NAP, x - 21, y - 21 - b, 3, CAT_PAL);
     R(x - 21, y - 1, 42, 1, 'rgba(40,20,10,.3)');
+  } else if (c.pose === 'eat') {
+    const bite = Math.floor(f / 9) % 2;
+    R(x - 18, y - 2, 38, 4, 'rgba(40,20,10,.32)');
+    spr(CAT_EAT[bite], x - 24, y - 27, 3, CAT_PAL);
+    // Tiny bouncing kibble crumbs while munching!
+    if (f % 18 < 9) {
+      const t = (f % 18) / 9;
+      R(x + 15 + t * 5, y - 12 - Math.sin(t * Math.PI) * 7, 2, 2, '#fde68a');
+      R(x + 19 - t * 4, y - 10 - Math.sin(t * Math.PI) * 5, 2, 2, '#c88044');
+    }
   } else if (c.pose === 'sit') {
     R(x - 12, y - 2, 26, 4, 'rgba(40,20,10,.35)');
     spr(CAT_SIT, x - 15, y - 30, 3, CAT_PAL);
@@ -2627,24 +2812,26 @@ function drawCat(c, f) {
   }
 }
 
-// The dog picks its own next stop: a nap by the recliner, a sit below the rug, or a
-// trot over to the cat whenever the cat is about to settle by the big plant.
+// The dog picks its own next stop: a nap in its doghouse, eating at its bowl right beside the house,
+// sunbathing by the recliner, sitting below the rug, or trotting over to the cat.
 const DOG_LANE = { back: 277, front: 520 }, DOG_SPEED = 64;
 const DOG_PLACES = {
-  bed: { x: 1030, y: 312, lane: 'back', nap: 0.9 },
-  sun: { x: 141, y: 258, lane: 'back', nap: 0.65 },
-  rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.45 },
-  rugRight: { x: 610, y: 514, lane: 'front', nap: 0.35 },
+  bed: { x: 1022, y: 310, lane: 'back', nap: 0.85 },
+  eat: { x: 1052, y: 318, lane: 'back', nap: 0, eat: true },
+  sun: { x: 141, y: 258, lane: 'back', nap: 0.6 },
+  rugLeft: { x: 330, y: 514, lane: 'front', nap: 0.4 },
+  rugRight: { x: 610, y: 514, lane: 'front', nap: 0.3 },
   cat: { x: 74, y: 541, lane: 'front', nap: 0 },
 };
-const DOG = { mode: 'nap', place: 'bed', x: 1030, y: 312, until: 16, face: 1, path: null, start: 0 };
-const SANDBOX_SAY = ['🌊 三维浊积水道 · 河道曲率与砂体叠置模型', '🪨 3 口观测井实时监测含砂率与连通性', '✨ 断层错动 + 多期浊积水道切叠演示'];
-let sandboxUntil = 0, sandboxTaps = 0;
+const DOG = { mode: 'nap', place: 'bed', x: 1022, y: 310, until: 10, face: 1, path: null, start: 0 };
 const DOG_SAY = ['🐶 汪！三维水道网格检查了吗？', '🐶 摇尾巴求摸头', '🐶 汪汪！别忘跑 smoke test！'];
-let dogUntil = 0, dogTaps = 0;
+let dogUntil = 0, dogTaps = 0, dogFeedUntil = 0;
 
 function dogRoute(to) {
   const a = DOG_PLACES[DOG.place], b = DOG_PLACES[to], ya = DOG_LANE[a.lane], yb = DOG_LANE[b.lane];
+  if ((DOG.place === 'bed' && to === 'eat') || (DOG.place === 'eat' && to === 'bed')) {
+    return [[a.x, a.y], [b.x, b.y]];
+  }
   const mid = [[a.x, ya]];
   if (a.lane !== b.lane) {
     const detour = c => Math.abs(a.x - c) + Math.abs(b.x - c);
@@ -2653,10 +2840,12 @@ function dogRoute(to) {
   }
   return [[a.x, a.y], ...mid, [b.x, yb], [b.x, b.y]];
 }
-function dogGo(now) {
+function dogGo(now, forceTo) {
   const visit = catVisit(now), eta = now + pathLen(dogRoute('cat')) / DOG_SPEED;
-  const join = DOG.place !== 'cat' && visit.from - now < 20 && eta + 6 < visit.to && Math.random() < 0.85;
-  const to = join ? 'cat' : pick(Object.keys(DOG_PLACES).filter(p => p !== 'cat' && p !== DOG.place));
+  const join = !forceTo && DOG.place !== 'cat' && visit.from - now < 20 && eta + 6 < visit.to && Math.random() < 0.8;
+  const to = forceTo || (join ? 'cat'
+    : (DOG.place === 'bed' && Math.random() < 0.65 ? 'eat'
+      : pick(Object.keys(DOG_PLACES).filter(p => p !== 'cat' && p !== DOG.place))));
   Object.assign(DOG, { mode: 'walk', path: dogRoute(to), start: now, place: to });
 }
 function updateDog(now) {
@@ -2673,9 +2862,15 @@ function updateDog(now) {
   DOG.y = p.y;
   if (p.dir) DOG.face = p.dir;
   if (dist < pathLen(DOG.path)) return;
+  if (DOG_PLACES[DOG.place].eat) {
+    DOG.mode = 'eat';
+    DOG.until = now + 10 + Math.random() * 5;
+    DOG.face = 1;
+    return;
+  }
   const nap = Math.random() < DOG_PLACES[DOG.place].nap;
   DOG.mode = nap ? 'nap' : 'sit';
-  DOG.until = now + (nap ? 14 + Math.random() * 8 : 7 + Math.random() * 5);
+  DOG.until = now + (nap ? 13 + Math.random() * 7 : 7 + Math.random() * 5);
   DOG.face = 1;
   if (DOG.place === 'cat') DOG.until = Math.max(now + 5, catVisit(now).to);
 }
@@ -2684,6 +2879,16 @@ function drawDog(happy, f) {
   if (DOG.mode === 'nap') {
     R(x - 24, y - 1, 48, 3, 'rgba(40,20,10,.35)');
     spr(DOG_NAP, x - 25, y - 21 - Math.floor(f / 32) % 2, 3, DOG_PAL);
+  } else if (DOG.mode === 'eat') {
+    const bite = Math.floor(f / 8) % 2;
+    R(x - 22, y - 2, 46, 4, 'rgba(40,20,10,.35)');
+    spr(DOG_EAT[bite], x - 25, y - 33, 3, DOG_PAL);
+    // Cute flying kibble crumbs while dog is munching!
+    if (f % 16 < 8) {
+      const t = (f % 16) / 8;
+      R(x + 17 + t * 6, y - 13 - Math.sin(t * Math.PI) * 8, 2, 2, '#f5c25b');
+      R(x + 21 - t * 4, y - 10 - Math.sin(t * Math.PI) * 6, 2, 2, '#b86c36');
+    }
   } else if (DOG.mode === 'sit') {
     const wag = Math.floor(f / (happy ? 3 : 7)) % 2, pant = happy || f % 200 < 130;
     R(x - 15, y - 2, 33, 4, 'rgba(40,20,10,.35)');
@@ -2751,6 +2956,7 @@ function drawOffice(now) {
   updateMeet(now);
   const desks = DESKS.map(d => ({ ...d, a: agentOf(viewData, d.key), state: agentOf(viewData, d.key).state, pose: lifePose(d.key, now) }));
   const sleepers = desks.filter(d => isAsleep(d.a));
+  const eaters = desks.filter(d => isEating(d.a));
   hits = [];
   g = mainCtx;
   g.drawImage(bgCanvas, 0, 0);
@@ -2773,10 +2979,12 @@ function drawOffice(now) {
   addHit('slurm', 846, 8, 266, 194, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
   addHit('cpu', 846, 8, 134, 194, `点击查看 CPU 任务 (${kinds.cpu.length})`);
   addHit('gpu', 985, 8, 127, 194, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('cat', 862, 250, 94, 92, '🐱 猫窝 · 点击摸摸小猫');
-  addHit('dog', 972, 246, 106, 96, '🐶 狗窝 · 点击摸摸小狗');
-  addHit('sandbox', 858, 404, 236, 118, '🌊 点击端详三维浊积水道 3D 沙盘');
-  addHit('lounge', 1120, 8, 256, 544, '点击进入卧室（查看额度与兜底指挥台）');
+  addHit('cat', 860, 250, 74, 92, '🐱 猫窝 · 点击摸摸小猫');
+  addHit('cat-bowl', 935, 294, 38, 30, '🐟 猫咪干饭盆 · 点击喂猫粮');
+  addHit('dog', 984, 246, 74, 96, '🐶 狗窝 · 点击摸摸小狗');
+  addHit('dog-bowl', 1058, 294, 40, 32, '🦴 狗狗干饭盆 · 点击喂狗粮');
+  addHit('lounge', 854, 394, 248, 150, '🍜 餐厅 (5h 限流干饭区) · 点击查看额度与兜底');
+  addHit('lounge', 1120, 8, 256, 544, '🛏️ 卧室 (1w 限流睡眠区) · 点击查看额度与兜底');
 
   const lounger = reclinedKey();
   addHit('recliner', RX - 4, RY - 54, 122, 58, lounger ? `${LOOK[lounger].name} 正在躺椅上放松` : '点击看看躺椅');
@@ -2788,6 +2996,7 @@ function drawOffice(now) {
     { z: 300, draw: () => drawCactus(742, 300) },
     { z: 553, draw: () => drawMonstera(32, 553, f) },
     { z: 540, draw: drawCoffeeTable },
+    { z: 492, draw: () => drawDiningTable(eaters, f) },
     { z: 486, draw: () => {
       drawSofa(sleepers, f, night);
       sleepers.forEach((d, i) => drawSleeper(d, i, sleepers.length, f));
@@ -2802,8 +3011,8 @@ function drawOffice(now) {
     drawBubble(text, x, x, bottom, 'cute');
   };
   desks.forEach(d => {
-    const pose = d.pose, asleep = isAsleep(d.a), working = d.state === 'working';
-    const seated = !asleep && !pose, tip = {
+    const pose = d.pose, asleep = isAsleep(d.a), eating = isEating(d.a), working = d.state === 'working';
+    const seated = !asleep && !eating && !pose, tip = {
       antigravity: '点击查看 Antigravity 总控台与兜底策略',
       claude: '点击查看 Claude 额度与研发工单',
       codex: '点击查看 Codex 额度与质检工单',
@@ -2833,6 +3042,8 @@ function drawOffice(now) {
           : (pose.returnText || '🏃 回工位');
         drawBubble(txt, pose.x, pose.x, pose.y - 68, pose.style || 'working');
       });
+    } else if (eating) {
+      labels.push(() => drawBubble('去餐厅干饭了 →', d.x + 96, seatX(d), DY - 38, 'cute'));
     } else if (asleep) {
       labels.push(() => drawBubble('回卧室睡觉了 →', d.x + 96, seatX(d), DY - 38, 'away'));
     } else {
@@ -2851,6 +3062,12 @@ function drawOffice(now) {
       d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : d.key === 'claude' ? '点击查看 Claude 额度与研发工单' : '点击查看 Antigravity 总控台与兜底策略');
     labels.push(() => drawSleepFx(d, i, sleepers.length, f));
   });
+  eaters.forEach(d => {
+    const seat = diningSeatOf(d.key);
+    addHit(d.key, seat.cx - 28, seat.y - 52, 56, 62,
+      d.key === 'codex' ? '点击查看 Codex 额度与质检工单' : '点击查看 Claude 额度与研发工单');
+    labels.push(() => drawEatFx(d, f));
+  });
 
   const cat = catPose(now);
   ents.push({ z: cat.y, draw: () => drawCat(cat, f) });
@@ -2864,12 +3081,15 @@ function drawOffice(now) {
   walkers.sort((a, b) => a.pose.y - b.pose.y).forEach(w => addHit(w.key, ...w.box, w.tip));
   labels.push(() => {
     drawPuffs(now);
-    if (now < dogUntil) sayAt(DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
-    if (now < sandboxUntil) sayAt(SANDBOX_SAY[sandboxTaps % SANDBOX_SAY.length], 976, 408);
+    if (now < dogFeedUntil) sayAt('🦴 加满狗粮啦！开炫！', 1076, 294);
+    else if (now < dogUntil) sayAt(DOG.mode === 'eat' ? '🦴 咔嚓咔嚓真香！汪！' : DOG_SAY[dogTaps % DOG_SAY.length], DOG.x, DOG.y - 36);
+    if (now < catFeedUntil) sayAt('🐟 添满小鱼干啦！喵~', 954, 294);
     if (now < reclinerUntil && !lounger) sayAt(RECLINER_NOTES[reclinerTaps % RECLINER_NOTES.length], RX + 48, RY - 54);
     if (dogPetted) for (let i = 0; i < 2; i++) {
       const t = ((f + i * 22) % 45) / 45;
       T('♥', DOG.x - 14 + i * 26, DOG.y - 30 - t * 26, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
+    } else if (DOG.mode === 'eat' && now >= dogUntil && now >= dogFeedUntil) {
+      if (f % 150 < 95) sayAt('🦴 炫狗粮中...', DOG.x + 4, DOG.y - 34);
     } else if (DOG.mode === 'nap' && now >= dogUntil) {
       const t = (f % 100) / 100;
       T('z', DOG.x + 22 + t * 6, DOG.y - 22 - t * 18, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
@@ -2879,11 +3099,13 @@ function drawOffice(now) {
       T('♥', (DOG.x + cat.x) / 2 + Math.sin(t * 6) * 2, cat.y - 32 - t * 20, 11, `rgba(255,105,145,${(1 - t * t).toFixed(2)})`);
     }
     if (now < catUntil || petted) {
-      if (now < catUntil) sayAt(cat.pose === 'nap' ? '呼噜... 机柜好暖和' : '喵~', cat.x, cat.y - 30);
+      if (now < catUntil) sayAt(cat.pose === 'nap' ? '呼噜... 猫窝好暖和' : (cat.pose === 'eat' ? '🐟 咔嚓咔嚓吃猫粮！' : '喵~'), cat.x, cat.y - 30);
       for (let i = 0; i < 3; i++) {
         const t = ((f + i * 15) % 45) / 45;
         T('♥', cat.x - 22 + i * 22, cat.y - 22 - t * 34, 12, `rgba(255,120,150,${(1 - t).toFixed(2)})`);
       }
+    } else if (cat.pose === 'eat' && now >= catFeedUntil) {
+      if (f % 160 < 95) sayAt('🐟 咔嚓咔嚓...', cat.x + 4, cat.y - 28);
     } else if (cat.pose === 'nap') {
       const t = (f % 100) / 100;
       T('z', cat.x - 14 - t * 6, cat.y - 24 - t * 20, 9 + t * 3, `rgba(255,255,255,${(1 - t).toFixed(2)})`);
@@ -2921,13 +3143,23 @@ function fitCanvas() {
 function activate(id) {
   const now = performance.now() / 1000;
   if (id === 'cat') catUntil = now + 2.8;
-  else if (id === 'coffee') { cups++; brewUntil = now + 3.5; }
+  else if (id === 'cat-bowl') {
+    catFeedUntil = now + 3.2;
+    catEatForceUntil = now + 10;
+  } else if (id === 'coffee') { cups++; brewUntil = now + 3.5; }
   else if (id === 'dog') {
     dogTaps++;
     dogUntil = now + 3.2;
     if (DOG.mode === 'nap') { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
+  } else if (id === 'dog-bowl') {
+    dogFeedUntil = now + 3.2;
+    if (DOG.place === 'eat' && DOG.mode !== 'walk') {
+      DOG.mode = 'eat';
+      DOG.until = Math.max(DOG.until, now + 10);
+    } else if (DOG.mode !== 'walk') {
+      dogGo(now, 'eat');
+    }
   } else if (id === 'window') toggleScene();
-  else if (id === 'sandbox') { sandboxTaps++; sandboxUntil = now + 3.8; }
   else if (id === 'recliner') {
     const key = reclinedKey();
     if (key) openPlace(key);

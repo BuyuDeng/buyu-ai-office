@@ -1,6 +1,6 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:33:24 +08:00",
+  "timestamp_cst": "2026-12-25 15:43:34 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
@@ -26,15 +26,16 @@
       "state": "idle",
       "current_task": "工位待命 / 办公室摸鱼中",
       "quota": {
-        "5h_pct": 96.4,
-        "5h_runs": 5,
-        "reset_5h_cst": "2026-12-25 15:30 +08:00",
+        "5h_pct": 0.0,
+        "5h_runs": 0,
+        "reset_5h_cst": null,
+        "last_5h_reset_cst": "15:30",
         "rate_limited_5h": false,
         "1w_runs": 21,
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
         "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.4
+        "idle_hours": 0.6
       }
     },
     "codex": {
@@ -44,6 +45,10 @@
       "state": "sleepy",
       "current_task": "主额度100%打瞌睡 · 剩 10.76 Credits",
       "quota": {
+        "5h_used_pct": null,
+        "reset_5h_cst": null,
+        "has_5h_window": false,
+        "5h_runs": 0,
         "1w_used_pct": 100.0,
         "reset_cst": "2026-12-27 15:41 +08:00",
         "credits_balance": 10.76,
