@@ -504,7 +504,10 @@ function jobsByKind(d) {
   jobsOf(d).forEach(j => out[jobKind(j)].push(j));
   return out;
 }
-function projectOf(r) { return String(r.project || '未归档'); }
+function projectOf(r) {
+  const s = String(r.project || '未归档');
+  return /channel_alluvsim/i.test(s) ? s.replace(/channel_alluvsim/gi, 'turbidite modeling') : s;
+}
 function isAsleep(a) { return a.state === 'sleeping' || a.state === 'sleepy'; }
 function isEating(a) { return a.state === 'eating'; }
 function isResting(a) { return isAsleep(a) || isEating(a); }
@@ -666,16 +669,17 @@ function ticketHtml(r) {
   const statusCls = kind === 'run' ? 't-run' : ((String(r.exit_code) === '0' || r.status === 'ok') ? 't-ok' : 't-err');
   const verdict = r.verdict ? `<span class="tag ${r.verdict === 'Go' ? 't-ok' : 't-err'}">${esc(r.verdict)}</span>` : '';
   const cost = r.cost_usd != null ? `<span class="mono">$${num(r.cost_usd).toFixed(2)}</span>` : '';
+  const snip = String(r.snippet || '(点击查看全文)').replace(/channel_alluvsim/gi, 'turbidite modeling');
   return `<button class="ticket" data-run="${esc(r.run_id)}">
     <span class="ticket-top">
       <span class="tag ${runMode(r).startsWith('claude-') ? 't-claude' : 't-codex'}">${esc(r.mode)}</span>
-      <strong class="mono">${esc(r.project)}</strong>
+      <strong class="mono">${esc(projectOf(r))}</strong>
       ${verdict}
       <span class="tag ${statusCls}">${esc(r.status)} (${esc(r.exit_code)})</span>
       ${cost}
       <span class="when mono">${esc(r.mtime_cst)}</span>
     </span>
-    <span class="ticket-snip">${esc(r.snippet || '(点击查看全文)')}</span>
+    <span class="ticket-snip">${esc(snip)}</span>
   </button>`;
 }
 function ticketList(runs) {
