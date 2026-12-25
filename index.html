@@ -263,9 +263,8 @@
       <small>5h</small><span class="mini"><i id="hud-c5"></i></span><span class="mono" id="hud-c5t">--</span>
       <small>1w</small><span class="mini"><i id="hud-c1"></i></span><span class="mono" id="hud-c1t">--</span>
     </button>
-    <button class="chip" data-open="codex" title="Codex 5h、1w 已用额度与剩余 Credits，点击查看详情">
+    <button class="chip" data-open="codex" title="Codex 1w 已用额度与剩余 Credits，点击查看详情">
       <span style="color:var(--codex)">Codex</span>
-      <small>5h</small><span class="mini"><i id="hud-x5"></i></span><span class="mono" id="hud-x5t">--</span>
       <small>1w</small><span class="mini"><i id="hud-x1"></i></span><span class="mono" id="hud-x1t">--</span>
       <span class="mono" id="hud-cr">⚡--</span>
     </button>
@@ -601,8 +600,6 @@ function renderUI() {
     $('hud-c5t').textContent = cq.short5;
     setBar('hud-c1', cq.pct1, useColor(cq.pct1, 'var(--claude)'));
     $('hud-c1t').textContent = cq.short1;
-    setBar('hud-x5', xq.pct5, useColor(xq.pct5, 'var(--ok)'));
-    $('hud-x5t').textContent = xq.short5;
     setBar('hud-x1', xq.pct1, useColor(xq.pct1, 'var(--codex)'));
     $('hud-x1t').textContent = xq.txt1;
     $('hud-cr').textContent = `⚡${xq.crTxt}`;
@@ -652,10 +649,7 @@ function claudeMeters(d) {
 }
 function codexMeters(d) {
   const q = codexQuota(d);
-  const label5 = q.has5h
-    ? `5h 滚动窗口 · 已用（模型实报 · 重置 ${q.reset5}）`
-    : '5h 滚动窗口 · 实时监听';
-  return meter(label5, q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) +
+  return (q.has5h ? meter(`5h 滚动窗口 · 已用（模型实报 · 重置 ${q.reset5}）`, q.txt5, q.pct5, useColor(q.pct5, 'var(--ok)')) : '') +
     meter(`1w 主额度 · 已用（模型实报 · 重置 ${q.reset}）`, q.txt1, q.pct1, useColor(q.pct1, 'var(--codex)')) +
     meter('备用 Credits 油箱 · 剩余', `${q.crTxt} Credits`, q.crPct, 'var(--codex)');
 }
