@@ -2298,6 +2298,7 @@ const SPOTS = [
   { act: 'dog', dir: -1, place: 'sun', back: [[182, 264], [182, LANE.back]] },
   { act: 'dog', dir: -1, place: 'rugLeft', front: [[372, 514], [372, LANE.front]] },
   { act: 'dog', dir: -1, place: 'rugRight', front: [[652, 514], [652, LANE.front]] },
+  { act: 'dog', dir: -1, place: 'cat', front: [[116, 540], [116, LANE.front]] },
   { act: 'care', dir: 1, front: [[798, 484], [798, LANE.front]] },
 ];
 const ACT_SAY = {
@@ -2316,7 +2317,46 @@ const STROLL = 70;                     // logical px per second
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const LIFE = {};
 DESKS.forEach(d => { LIFE[d.key] = { state: null, since: 0, mode: 'desk', until: 0, at: HOME[d.key], spot: null, lastAct: '', mug: false, pose: null }; });
+const PET_REQUEST = { cat: false, dog: false };
 let puffs = [];
+
+function dispatchPetRequests(now) {
+  if (!viewData || calm.matches) return;
+  for (const pet of ['cat', 'dog']) {
+    if (!PET_REQUEST[pet]) continue;
+    // Already being petted or an agent is already on the way -> deduplicate and clear
+    if (Object.values(LIFE).some(L => L.spot && L.spot.act === pet)) {
+      PET_REQUEST[pet] = false;
+      continue;
+    }
+    const petObj = pet === 'cat' ? CAT : DOG;
+    // Wait if the pet is mid-walk or currently eating at its bowl
+    if (petObj.mode === 'walk' || petObj.mode === 'eat') continue;
+    const spot = SPOTS.find(s => s.act === pet && s.place === petObj.place);
+    if (!spot) continue;
+    const taken = Object.values(LIFE).map(o => o.spot);
+    if (taken.includes(spot)) continue;
+    // Find idle agents available to come pet (not working/resting/courier/chatting/already petting)
+    const candidates = Object.keys(LIFE).filter(k => {
+      const L = LIFE[k], a = agentOf(viewData, k);
+      if (L.state !== 'idle' || a.state === 'working' || isResting(a)) return false;
+      if (L.pose && L.pose.courier) return false;
+      if (L.mode === 'walk') return false;
+      if (L.spot && (L.spot.act === 'cat' || L.spot.act === 'dog' || L.spot.act === 'chat')) return false;
+      return true;
+    });
+    if (!candidates.length) continue;
+    // Pick the closest available idle agent
+    const [sx, sy] = spotXY(spot);
+    candidates.sort((k1, k2) => {
+      const p1 = spotXY(LIFE[k1].at), p2 = spotXY(LIFE[k2].at);
+      return Math.hypot(p1[0] - sx, p1[1] - sy) - Math.hypot(p2[0] - sx, p2[1] - sy);
+    });
+    const chosen = LIFE[candidates[0]];
+    walkTo(chosen, spot, spot, now);
+    PET_REQUEST[pet] = false;
+  }
+}
 
 function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 function routeTo(a, b) {
@@ -3119,6 +3159,7 @@ function drawOffice(now) {
   updateCat(now);
   updateDog(now);
   updateMeet(now);
+  dispatchPetRequests(now);
   const desks = DESKS.map(d => ({ ...d, a: agentOf(viewData, d.key), state: agentOf(viewData, d.key).state, pose: lifePose(d.key, now) }));
   const sleepers = desks.filter(d => isAsleep(d.a));
   const eaters = desks.filter(d => isEating(d.a));
@@ -3314,6 +3355,7 @@ function activate(id) {
   const now = performance.now() / 1000;
   if (id === 'cat') {
     catUntil = now + 2.8;
+    PET_REQUEST.cat = true;
     if (CAT.mode === 'nap' && !bjtNow().isNight) { CAT.mode = 'sit'; CAT.until = Math.max(CAT.until, now + 5); }
   } else if (id === 'cat-bowl') {
     feedCat(now);
@@ -3321,6 +3363,7 @@ function activate(id) {
   else if (id === 'dog') {
     dogTaps++;
     dogUntil = now + 3.2;
+    PET_REQUEST.dog = true;
     if (DOG.mode === 'nap' && !bjtNow().isNight) { DOG.mode = 'sit'; DOG.until = Math.max(DOG.until, now + 5); }
   } else if (id === 'dog-bowl') {
     feedDog(now);
