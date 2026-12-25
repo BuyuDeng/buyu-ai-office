@@ -285,7 +285,7 @@
     <button class="chip" data-open="codex"><kbd>3</kbd>🟢 Codex<span class="dot" id="dock-codex"></span></button>
     <button class="chip" data-open="board"><kbd>4</kbd>📋 工单<span class="mono" id="dock-runs">0</span></button>
     <button class="chip" data-open="slurm"><kbd>5</kbd>🖥️ 算力<span class="mono" id="dock-jobs">C:0 G:0</span></button>
-    <button class="chip" data-open="lounge"><kbd>6</kbd>🛋️ 额度休眠区</button>
+    <button class="chip" data-open="lounge"><kbd>6</kbd>🛏️ 卧室</button>
     <button class="chip" data-open="ledger"><kbd>7</kbd>📁 项目档案</button>
     <button class="chip" data-open="workflow"><kbd>8</kbd>🧭 流程 SOP</button>
     <span class="dock-info mono"><span id="host-info">--</span> · 同步 <span id="last-sync">--</span></span>
@@ -794,7 +794,7 @@ const VIEWS = {
     html(d) { return jobTabs(d) + jobSections(d); },
   },
   lounge: {
-    title: '🛋️ 额度与兜底指挥台', sub: '没额度就来睡觉',
+    title: '🛏️ 卧室 · 额度与兜底指挥台', sub: '5h 补觉 · 1w 睡眠 · 额度兜底路由',
     html(d) {
       return `<div class="gauges">
           <section><h3>🟠 Claude ${stateTag(agentOf(d, 'claude'))}</h3>${claudeMeters(d)}</section>
@@ -1524,14 +1524,22 @@ function paintServerRoom() {
       if (kind === 'cpu') for (let v = 0; v < 9; v++) R(x + 36 + v * 4, y + 5, 2, 13, '#2f3b5f');
     }
   }
-  // Knee wall below the glass, with the lounge sign backing
-  R(846, 262, 274, 68, '#6b4731');
-  R(846, 262, 274, 4, '#a5775a');
-  for (let x = 854; x < 1110; x += 44) R(x, 272, 36, 48, '#5d3c29');
-  R(846, 324, 274, 6, '#3c281d');
-  R(846, 330, 274, 10, 'rgba(40,20,10,.3)');
-  R(884, 271, 198, 34, '#0d0a1c');
-  R(886, 273, 194, 30, '#1b1335');
+  // Mini bedroom back wall & wooden doorway trim below the server room glass
+  R(836, 262, 284, 68, '#4a3d66');
+  R(836, 262, 284, 4, '#c0966b');
+  for (let x = 844; x < 1112; x += 28) R(x, 268, 2, 56, 'rgba(255,240,210,.06)');
+  R(836, 322, 284, 8, '#754b2d');
+  R(836, 322, 284, 2, '#a8713f');
+  R(836, 330, 284, 10, 'rgba(25,15,40,.32)');
+  // Cozy bedroom wooden partition post & curtain fringe on left entrance
+  R(822, 322, 14, 238, '#5a3820'); R(824, 322, 4, 238, '#8a5a36');
+  R(836, 330, 12, 92, '#7d55b8'); R(838, 330, 4, 88, '#9d76d8');
+  // Mini framed moon picture on bedroom wall
+  R(854, 274, 24, 24, '#a8713f'); R(856, 276, 20, 20, '#1e2749');
+  R(862, 280, 7, 7, '#ffe58a'); R(865, 280, 5, 5, '#1e2749'); R(871, 290, 2, 2, '#fff');
+  // Bedroom nameplate backing
+  R(906, 271, 152, 34, '#0d0a1c');
+  R(908, 273, 148, 30, '#1b1335');
 }
 
 // ==================== WINDOW: STANFORD ⇄ USTC ====================
@@ -1852,11 +1860,13 @@ function drawServers(kinds, f) {
 }
 function drawNeonSign(f) {
   const on = f % 230 > 5 && f % 230 !== 11;
-  const c = on ? '#ff8ec7' : '#7c4767';
-  R(886, 273, 194, 2, c); R(886, 301, 194, 2, c); R(886, 273, 2, 30, c); R(1078, 273, 2, 30, c);
-  if (on) { R(878, 266, 210, 44, 'rgba(255,120,190,.09)'); R(870, 260, 226, 56, 'rgba(255,120,190,.05)'); }
-  T('没额度就来睡觉', 975, 289, 17, on ? '#ffd3ea' : '#99708a');
-  T('z', 1058, 292, 10, on ? '#8fd0ff' : '#4d6a86'); T('Z', 1067, 285, 13, on ? '#8fd0ff' : '#4d6a86');
+  const c = on ? '#ffd166' : '#806938';
+  R(908, 273, 148, 2, c); R(908, 301, 148, 2, c); R(908, 273, 2, 30, c); R(1054, 273, 2, 30, c);
+  if (on) { R(900, 266, 164, 44, 'rgba(255,209,102,.08)'); }
+  // Tiny glowing moon icon on left
+  R(922, 282, 8, 8, on ? '#ffe58a' : '#807040'); R(925, 282, 6, 6, '#1b1335');
+  T('卧 室', 980, 289, 17, on ? '#fff1c9' : '#9c8b68');
+  T('z', 1030, 292, 10, on ? '#8fd0ff' : '#4d6a86'); T('Z', 1039, 285, 13, on ? '#8fd0ff' : '#4d6a86');
 }
 
 // ==================== DESKS & CHARACTERS ====================
@@ -2290,28 +2300,33 @@ function drawPuffs(now) {
   }
 }
 
-// ==================== SLEEP LOUNGE ====================
+// ==================== MINI BEDROOM ====================
 const SX = 846, SW = 236;
 function drawSofa(sleepers, f) {
-  R(SX - 8, 482, SW + 16, 10, 'rgba(20,10,40,.4)');
-  R(SX + 4, 392, SW - 8, 6, '#a07ad8');
-  R(SX, 396, SW, 46, '#7d55b8');
-  R(SX + SW / 2 - 1, 400, 2, 38, '#5d3a92');
-  for (let i = 0; i < 4; i++) R(SX + 30 + i * 58, 412, 4, 4, '#5d3a92');
-  R(SX, 436, SW, 30, '#9468cf'); R(SX, 436, SW, 4, '#b18ae6');
-  R(SX + SW / 2 - 1, 440, 2, 26, '#6b46a3');
-  R(SX, 464, SW, 20, '#6b46a3'); R(SX, 464, SW, 2, '#533385');
-  R(SX + 8, 484, 10, 6, '#4b2f1c'); R(SX + SW - 18, 484, 10, 6, '#4b2f1c');
-  for (const ax of [SX - 12, SX + SW - 4]) {
-    R(ax + 2, 416, 12, 4, '#b18ae6'); R(ax, 419, 16, 65, '#8259bd'); R(ax + 13, 422, 3, 62, '#5d3a92');
-  }
-  if (sleepers.length < 2) {       // spare cushion and folded blanket
-    const c = SX + 182;
-    R(c, 412, 28, 26, '#ffd166'); R(c + 2, 410, 24, 30, '#ffd166'); R(c + 11, 419, 6, 12, '#e0962f'); R(c + 8, 422, 12, 6, '#e0962f');
+  // Warm floor shadow under bed
+  R(SX - 8, 482, SW + 16, 12, 'rgba(20,10,40,.42)');
+  // Wooden headboard with carved slats & gold finials
+  R(SX - 6, 382, SW + 12, 8, '#c08a55');
+  R(SX - 8, 376, 10, 10, '#ffd166'); R(SX + SW - 2, 376, 10, 10, '#ffd166');
+  R(SX - 4, 390, SW + 8, 48, '#7a4d2c');
+  for (let i = 0; i < 4; i++) R(SX + 10 + i * 56, 396, 46, 32, '#8f5d38');
+  // Crisp mattress & cozy duvet
+  R(SX - 2, 430, SW + 4, 34, '#f8fafc'); R(SX - 2, 430, SW + 4, 4, '#ffffff');
+  R(SX - 2, 444, SW + 4, 22, '#6f5bb5'); R(SX - 2, 444, SW + 4, 4, '#9a86de');
+  for (let x = SX + 14; x < SX + SW - 10; x += 28) R(x, 450, 2, 14, 'rgba(255,255,255,.16)');
+  // Wooden bed frame & footboard
+  R(SX - 6, 464, SW + 12, 20, '#6b4226'); R(SX - 6, 464, SW + 12, 3, '#a8713f');
+  R(SX - 4, 484, 12, 8, '#4b2f1c'); R(SX + SW - 8, 484, 12, 8, '#4b2f1c');
+  // Bedside slippers on the bedroom rug
+  R(SX + 18, 496, 12, 6, '#f4a261'); R(SX + 34, 496, 12, 6, '#f4a261');
+  if (sleepers.length < 2) {       // plush pillow on unused side
+    const c = SX + 174;
+    R(c, 412, 46, 22, '#ffffff'); R(c + 2, 410, 42, 24, '#f8fafc'); R(c + 2, 428, 42, 4, '#d5ddea');
   }
   if (!sleepers.length) {
-    R(SX + 22, 426, 66, 12, '#5fb7a8'); R(SX + 22, 430, 66, 2, '#d7f3ec'); R(SX + 20, 420, 62, 7, '#7fd0c2');
-    R(SX + 100, 418, 42, 20, '#ffffff'); R(SX + 100, 433, 42, 5, '#d5ddea');
+    // Two neatly arranged pillows & folded quilt when bed is empty
+    R(SX + 18, 412, 54, 22, '#ffffff'); R(SX + 18, 429, 54, 5, '#d5ddea');
+    R(SX + 86, 412, 54, 22, '#ffffff'); R(SX + 86, 429, 54, 5, '#d5ddea');
   }
 }
 function sleeperX(i, n) { return n === 1 ? SX + 30 : SX + 8 + i * ((SW - 16) / n); }
@@ -2659,8 +2674,7 @@ function drawOffice(now) {
   addHit('slurm', 850, 8, 266, 250, `点击查看全部算力队列 (${kinds.cpu.length + kinds.gpu.length})`);
   addHit('cpu', 850, 8, 128, 250, `点击查看 CPU 任务 (${kinds.cpu.length})`);
   addHit('gpu', 987, 8, 129, 250, `点击查看 GPU 任务 (${kinds.gpu.length})`);
-  addHit('lounge', 884, 269, 198, 38, '点击查看额度与兜底指挥台');
-  addHit('lounge', SX - 14, 390, 286, 102, '点击查看额度与兜底指挥台');
+  addHit('lounge', 826, 264, 290, 290, '点击进入卧室（查看额度与兜底指挥台）');
 
   const lounger = reclinedKey();
   addHit('recliner', RX - 4, RY - 54, 122, 58, lounger ? `${LOOK[lounger].name} 正在躺椅上放松` : '点击看看躺椅');
@@ -2719,7 +2733,7 @@ function drawOffice(now) {
         drawBubble(txt, pose.x, pose.x, pose.y - 68, pose.style || 'working');
       });
     } else if (asleep) {
-      labels.push(() => drawBubble('去沙发睡觉了 →', d.x + 96, seatX(d), DY - 38, 'away'));
+      labels.push(() => drawBubble('回卧室睡觉了 →', d.x + 96, seatX(d), DY - 38, 'away'));
     } else {
       labels.push(() => {
         if (working) drawCodeParticles(d, f);

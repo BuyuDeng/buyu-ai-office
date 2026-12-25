@@ -1,6 +1,6 @@
 {
   "public_mode": true,
-  "timestamp_cst": "2026-12-25 15:18:41 +08:00",
+  "timestamp_cst": "2026-12-25 15:22:52 +08:00",
   "host": "Sherlock HPC",
   "slurm_job_id": "public",
   "failover": {
@@ -33,7 +33,7 @@
         "1w_used_pct": 15.5,
         "1w_rem_pct": 84.5,
         "last_run_cst": "12-25 15:10",
-        "idle_hours": 0.1
+        "idle_hours": 0.2
       }
     },
     "codex": {
